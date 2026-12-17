@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/chams-showcase.png" width="840" alt="Six rigs with animated chams made with the skills: Lava, Ocean, Storm, Galaxy, Dragon and Gold">
+  <img src="assets/chams-showcase.png" width="840" alt="Eight rigs with animated chams made with the skills: Lilac, Ocean, Amethyst, Galaxy, Arcane, Gold, Blaze and Cyber">
 </p>
 
 <h1 align="center">Roblox ESP Skills</h1>

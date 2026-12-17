@@ -145,7 +145,7 @@ Each part is cloned by kind, so heads keep their real shape. The shapes below ma
 
 ### One look per target
 
-`ViewportChams.SetLook(playerOrModel, preset)` gives one target its own look, a preset from chams-themes.lua or any table of ViewportChams fields, laid over the settings; `ViewportChams.ClearLooks()` removes them. Mode, lighting and opacity stay global, since every target shares one viewport. Use it for a color per team, a look for a friend, or a showcase of several presets side by side (the image at the top of the README is six rigs, one preset each).
+`ViewportChams.SetLook(playerOrModel, preset)` gives one target its own look, a preset from chams-themes.lua or any table of ViewportChams fields, laid over the settings; `ViewportChams.ClearLooks()` removes them. Mode, lighting and opacity stay global, since every target shares one viewport. Use it for a color per team, a look for a friend, or a showcase of several presets side by side (the image at the top of the README is eight rigs, one preset each).
 
 ```lua
 local Viewport = loadstring(game:HttpGet(viewportChamsUrl))()
