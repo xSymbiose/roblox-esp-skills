@@ -67,7 +67,7 @@ A preset sets each look field, and the ones it leaves out take the defaults belo
 | Lilac | Marble | Gradient | lavender → dusk violet, lilac outline | SmoothPlastic | (0.6, 0.9) |
 | Amethyst | Clouds | Gradient | orchid → plum, black outline | SmoothPlastic | slow drift (0.3, 0.4) |
 | Arcane | Caustics | Gradient | bright pink veins on violet, black outline | SmoothPlastic | (0.7, 0.5) |
-| Flat | none | Solid | one color, matte, 75 % | SmoothPlastic | none: the calm default |
+| Flat | none | Solid | one color, matte, 75% | SmoothPlastic | none: the calm default |
 
 ## Settings
 
@@ -77,7 +77,7 @@ A preset sets each look field, and the ones it leaves out take the defaults belo
 | `Texture` | `""` | A tileable `rbxassetid://` of your own, used instead of `Pattern` | For a pattern the generators cannot make |
 | `TextureStuds` | `3` | Size of one tile in studs | Smaller = finer, busier pattern; larger = bigger shapes |
 | `TextureSpeed` | `(0.4, 1.2)` | Studs per second the pattern flows, `X` sideways, `Y` up | **Speed**: multiply both (×0.5 slower, ×2 faster). **Direction**: the sign (`Y < 0` flows down). **Still**: `(0, 0)` |
-| `Layers` | `2` | `2` adds a 1.7× larger copy flowing the other way at 60 % speed | `1` for a clean slide, `2` for churning lava or water |
+| `Layers` | `2` | `2` adds a 1.7× larger copy flowing the other way at 60% speed | `1` for a clean slide, `2` for churning lava or water |
 | `SecondLayerOpacity` | `0.5` | Strength of that second layer | Lower = calmer |
 | `Style` | `"TwoTone"` | `Solid`, `TwoTone` (hard split), `Gradient` (top to bottom), `Flow` (colors cycle along the body) | The color layout |
 | `Color`, `Second` | orange, blue | Top and bottom colors (the pattern's bright parts take them; dark parts stay dark) | The theme |

@@ -37,5 +37,5 @@ First release.
 - `capture.py` and `pixel-audit.py`: lossless window capture and an automatic per-box pixel audit
 - `drawing-gui.lua`: a Drawing API built on GUI, one flush per frame
 - `adapters.md`, `examples.md`, `glossary.md`
-- Linter rules for bounding-box walks per frame and pixel traps, linter tests, evals
+- Linter rules for bounding-box walks per frame and pixel traps, linter tests
 - CI: linter and its tests, luau-compile on each shipped .lua, selene, broken links and skill frontmatter, the Python pixel tools

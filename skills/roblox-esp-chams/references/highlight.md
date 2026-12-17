@@ -92,7 +92,7 @@ Decide the color on the slow tick, in one place.
 | Category (`Adapter.GetCategory`) | `Enemy`, `Team`, `Friend`, `NPC` colors |
 | Otherwise | the theme's chams color |
 
-For a low health tint, lerp toward the theme's danger color below 30 %, quantized.
+For a low health tint, lerp toward the theme's danger color below 30%, quantized.
 
 ## Fades
 

@@ -43,7 +43,7 @@ The full ESP glossary is in [roblox-esp-unslop/references/glossary.md](../roblox
 6. **Elements derive from the snapped box and its stroke edge.** With `edge` = pixels from the rect to the outline's outer pixel (1 for the default 1-3-1 stroke), the health bar background spans the outline's rows, `y - edge` to `y + h - 1 + edge`, and text sits 1 px past the outline. Nothing re-projects or re-rounds from the 3D position.
 7. **Minimum sizes.** `h >= 4`, `halfW >= 2`, arms `>= 2`. A far target is a small sharp box, never a smeared dot.
 8. **No scale between the ESP and the viewport.** Use a ScreenGui with `IgnoreGuiInset = true` (which sets `ScreenInsets` to `DeviceSafeInsets`, the same space `WorldToViewportPoint` and `ViewportSize` use), no `UIScale` ancestor, no `AutomaticSize`, and no `AnchorPoint` other than the one you computed for.
-9. **Check zoomed.** Use the pixel test harness and a zoomed screenshot. "Looks fine" at 100 % is not a check.
+9. **Check zoomed.** Use the pixel test harness and a zoomed screenshot. "Looks fine" at 100% is not a check.
 
 ## Drawing Behavior
 
@@ -224,7 +224,7 @@ Half-pixel positions and fractional sizes fail with "blended" and "not pure blac
 
 ## Pixel Test Harness
 
-[scripts/pixel-test.lua](scripts/pixel-test.lua) draws reference shapes at fixed whole-pixel positions in the top-left of the screen: an inline and outline box, a corner box, a health bar at 100, 50 and 0 %, centered text over a 1px center marker, and horizontal, vertical and diagonal 1px lines, with and without the 0.5 offset. Take a screenshot and zoom to 400 % or more, then check that:
+[scripts/pixel-test.lua](scripts/pixel-test.lua) draws reference shapes at fixed whole-pixel positions in the top-left of the screen: an inline and outline box, a corner box, a health bar at 100, 50 and 0%, centered text over a 1px center marker, and horizontal, vertical and diagonal 1px lines, with and without the 0.5 offset. Take a screenshot and zoom to 400% or more, then check that:
 
 - Each axis-aligned 1px line is 1 pixel wide, fully colored, with no grey neighbors.
 - The outline shows 1px of black on both sides of the inline, on all four sides.

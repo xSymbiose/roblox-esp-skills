@@ -70,7 +70,7 @@ These hold on lossless captures (roblox-esp-pixel, "Pixel Audit"):
 - With the head above a wall and the body behind it, the head is green and the body red. The cut falls on part boundaries.
 - Each target takes 1 + parts slots (7 to 10 on R6, 16 to 20 on R15). `MaxTargets` keeps the total far under 255, and part Highlights exist only while the target is ranked.
 - A part Highlight that turns off releases its `Adornee`, or the hidden color would vanish from that part.
-- The per-pixel "ghost" method is for explicit requests only. An opaque copy of the body, shrunk to 96 % inside the real one, carries an `AlwaysOnTop` hidden-color Highlight, under an `Occluded` visible-color Highlight on the real body. The cut at walls is pixel-exact. The price is a cloned body in the Workspace (the game can see it), CFrame writes per part per frame, and a hidden silhouette 4 % smaller.
+- The per-pixel "ghost" method is for explicit requests only. An opaque copy of the body, shrunk to 96% inside the real one, carries an `AlwaysOnTop` hidden-color Highlight, under an `Occluded` visible-color Highlight on the real body. The cut at walls is pixel-exact. The price is a cloned body in the Workspace (the game can see it), CFrame writes per part per frame, and a hidden silhouette 4% smaller.
 
 ## Designed Chams
 
@@ -102,7 +102,7 @@ Each part is cloned by kind, so heads keep their real shape. The shapes below ma
 | Classic R6 head (`SpecialMesh`, `MeshType.Head`) | rebuilt as a revolution mesh with elliptical rounded edges, built once with `AssetService:CreateEditableMesh` + `CreateMeshPartAsync`, UV mapped by surface length | `TextureContent` like a MeshPart | Its SpecialMesh shows Textures as black bands, and the docs say Head meshes "scale in a non standard manner". The fitted shape is 1.213 × 1.225 × 1.213 studs at the default Scale 1.25, with edges 0.30 × 0.26 of the unit mesh, within 1 px of the real silhouette |
 | `SpecialMesh` Sphere / Brick / Cylinder | the matching `Part.Shape`, `Size = part.Size * Scale` (the docs say these scale with Size) | `Texture` | Plain shapes take Textures |
 | `SpecialMesh` FileMesh (classic hats, hair, R6 packages) | a MeshPart from `AssetService:CreateMeshPartAsync(Content.fromUri(mesh.MeshId))`, once per MeshId in the background, `Size = MeshSize * Scale`, `SpecialMesh.Offset` kept as a local offset, same shape | `TextureContent` like a MeshPart | It accepts an avatar's hat mesh on the client (0.33 s). `CreateEditableMeshAsync` does not, since the docs allow only assets owned by or shared with the game, the Studio user or the player |
-| Still loading, or the load failed | the SpecialMesh clone, same shape | the theme color, steady, 20 % darker (a pulse there reads as blinking) | Rebuilt with the MeshPart when it is ready |
+| Still loading, or the load failed | the SpecialMesh clone, same shape | the theme color, steady, 20% darker (a pulse there reads as blinking) | Rebuilt with the MeshPart when it is ready |
 | Worn and held items | each BasePart under an `Accessory` (`Accessories`) or a `Tool` (`Tools`), at any depth | by the rules above | The core rebinds when an accessory or a tool is added or removed, so equipping a tool updates the chams |
 | While the head mesh builds, or where meshes cannot be built | an upright `Part` cylinder of the same size | `Texture` | The top is flat, so it is close but not the real shape. It is replaced as soon as the mesh is ready |
 

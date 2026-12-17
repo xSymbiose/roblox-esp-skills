@@ -189,7 +189,7 @@ local dir = Vector2.new(rel.X, rel.Z)                    -- top-down: forward (-
 if dir.Magnitude < 1e-3 then return end
 dir = dir.Unit
 local center = viewport / 2
-local tip = center + dir * radius                        -- radius: 30 to 40 % of the smaller viewport side
+local tip = center + dir * radius                        -- radius: 30 to 40% of the smaller viewport side
 local side = Vector2.new(-dir.Y, dir.X)
 -- triangle: tip, tip - dir * size + side * size * 0.6, tip - dir * size - side * size * 0.6
 ```

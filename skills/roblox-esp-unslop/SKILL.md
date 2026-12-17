@@ -40,8 +40,8 @@ The eye should read the **box** first (where), then the name (who), then the hea
 | `[E] Name [120m] [AK-47] [100HP]` on one line | A sentence to parse per target | Name above; distance and weapon below, one per line |
 | Capitals everywhere (`PLAYERNAME 120 STUDS`) | Shouts, takes more width | Lowercase or as-is; numbers plain |
 | Pure red / green / blue on everything | Harsh, poor contrast with each other | Softened colors (see palette) |
-| Fill at 50 % opacity | Hides the target | No fill, or 15 to 25 % opacity dark fill |
-| Elements popping at max distance | Visual noise at the range edge | Fade over the last 20 to 30 % of the range |
+| Fill at 50% opacity | Hides the target | No fill, or 15 to 25% opacity dark fill |
+| Elements popping at max distance | Visual noise at the range edge | Fade over the last 20 to 30% of the range |
 | Health text always shown | Clutter at full health | Only when damaged |
 | Different fonts per element | Looks assembled | One font, two sizes at most |
 
@@ -83,8 +83,8 @@ Use one accent. State colors (visible, friend, team) replace the neutral color. 
 
 ## Range and Density
 
-- Fade over the last 20 to 30 % of `MaxDistance`, down to a minimum opacity of 0.15. Never pop.
-- Past about 60 % of the range, hide secondary text and keep the box and name.
+- Fade over the last 20 to 30% of `MaxDistance`, down to a minimum opacity of 0.15. Never pop.
+- Past about 60% of the range, hide secondary text and keep the box and name.
 - Skeleton, flags and look lines show only within a short range.
 - In big servers, limit tracers and arrows to the nearest few.
 

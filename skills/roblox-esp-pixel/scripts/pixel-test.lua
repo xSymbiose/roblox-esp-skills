@@ -1,7 +1,7 @@
 --!optimize 2
 --[[
 	pixel-test: reference shapes on the pixel grid, from roblox-esp-skills.
-	Run it, screenshot, zoom to 400 % or more, and check the list in roblox-esp-pixel.
+	Run it, screenshot, zoom to 400% or more, and check the list in roblox-esp-pixel.
 	Works with the executor's Drawing, or with drawing-gui.lua loaded first.
 	Run it again to remove the shapes.
 ]]
@@ -39,7 +39,7 @@ local ox, oy = 40, 80 -- whole pixels
 new("Square", { Position = V(ox, oy), Size = V(40, 80), Thickness = 3, Color = BLACK, Filled = false, Z = 1 })
 new("Square", { Position = V(ox, oy), Size = V(40, 80), Thickness = 1, Color = WHITE, Filled = false, Z = 2 })
 
--- health bars at 100, 50, 0 %, flush with a box of height 80
+-- health bars at 100, 50, 0%, flush with a box of height 80
 for i, hp in { 1, 0.5, 0 } do
 	local bx = ox + 60 + (i - 1) * 12
 	local h = 80

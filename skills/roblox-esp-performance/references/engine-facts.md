@@ -76,7 +76,7 @@ Docs root: https://create.roblox.com/docs/reference/engine (append `.md` to any 
 | --- | --- |
 | R15 height = 0.5 × RootPart.Size.Y + HipHeight. R6 height = LeftLeg.Size.Y + 0.5 × RootPart.Size.Y + HipHeight | Feet offset from the root. The docs do not name the reference point, so verify once |
 | R15 `PrimaryPart` is the HumanoidRootPart. R6 `PrimaryPart` is the Head | Never use `PrimaryPart` as the root on R6 |
-| Health is clamped to 0..MaxHealth and locked at 0 when dead. Default regen is 1 % of MaxHealth per second | `health <= 0` is a reliable death test |
+| Health is clamped to 0..MaxHealth and locked at 0 when dead. Default regen is 1% of MaxHealth per second | `health <= 0` is a reliable death test |
 | `Died` fires only if the Humanoid is in Workspace | Poll health on the slow tick instead of trusting `Died` |
 | `HumanoidStateType.Dead` = 15, `Seated` 13, `Swimming` 4, `Freefall` 5, `Physics` 16 | Flags |
 | `FloorMaterial` is Air when not standing on a floor. It cannot detect swimming | "in air" flag. Use the state for swimming |

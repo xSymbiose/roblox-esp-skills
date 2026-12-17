@@ -117,7 +117,6 @@ skills/
   roblox-esp-debug/          symptom to cause
   roblox-esp-audit/          measuring; scripts: esp-bench.lua
   roblox-esp-review/         strict review; scripts: esp-lint.mjs and its tests
-evals/                       prompts to compare an agent with and without the skills
 .github/workflows/check.yml  CI: linter, Luau compile, selene, links, Python tools
 ```
 
@@ -154,8 +153,6 @@ node skills/roblox-esp-review/scripts/esp-lint.mjs path/to/esp.lua
 It catches tree walks, yields, web calls and bounding-box walks per frame, leaks and lifecycle gaps. The reference template and the shipped files pass it. Its own tests run with `node skills/roblox-esp-review/scripts/tests/run-tests.mjs`.
 
 **CI** ([check.yml](.github/workflows/check.yml)) runs the linter tests, `luau-compile` on each shipped `.lua` file, and `selene` with an [executor globals](executor.yml) standard for undefined variables.
-
-**Evals** ([evals/evals.json](evals/evals.json)) are prompts in English and French to compare an agent with and without the skills.
 
 **A pixel audit** for the PC. [capture.py](skills/roblox-esp-pixel/scripts/capture.py) grabs the game window losslessly, even behind other windows, and [pixel-audit.py](skills/roblox-esp-pixel/scripts/pixel-audit.py) checks each box for missing or blended pixels, a pure black outline, equal sides, even corner arms and a flush health bar:
 

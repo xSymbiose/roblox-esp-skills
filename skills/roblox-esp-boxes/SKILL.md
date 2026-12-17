@@ -163,7 +163,7 @@ local cx = x + math.floor(w / 2)
 ## Filled Box
 
 - The fill is one filled `Square` under the strokes, on the same rect. Drawing `Transparency` is opacity (1 = opaque), so write `(1 - fillTransparency) * alpha`.
-- Keep fills dark and light, 75 to 85 % transparent. A fill is a backdrop for the inline, not a color block.
+- Keep fills dark and light, 75 to 85% transparent. A fill is a backdrop for the inline, not a color block.
 - The fill is not in the fades' `applyAlpha` loop. It carries its own opacity, so fade it explicitly.
 
 ## 3D Box
@@ -254,7 +254,7 @@ Boxes fade with the target. Death and leave fades take 0.35 s, after which the b
 
 ## Pixel Audit
 
-Check boxes with the audit, not by eye: roblox-esp-pixel, "Pixel Audit" (`capture.py` + `pixel-audit.py`). It fails a box on a single gray outline pixel, a missing or blended inline pixel, a stray pixel, sides of different lengths, uneven corner arms, or a health bar not flush with the outline. Zoomed to 400 %, a correct rig box shows a sharp 1-3-1 stroke with 1 px gutters to the bar and text.
+Check boxes with the audit, not by eye: roblox-esp-pixel, "Pixel Audit" (`capture.py` + `pixel-audit.py`). It fails a box on a single gray outline pixel, a missing or blended inline pixel, a stray pixel, sides of different lengths, uneven corner arms, or a health bar not flush with the outline. Zoomed to 400%, a correct rig box shows a sharp 1-3-1 stroke with 1 px gutters to the bar and text.
 
 ## Checklist
 
