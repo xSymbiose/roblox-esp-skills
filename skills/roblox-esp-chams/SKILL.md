@@ -113,6 +113,18 @@ Each part is cloned by kind, so heads keep their real shape. The shapes below ma
 - `Part` faces get six `Texture`s with `ColorMapContent = Content.fromObject(image)`, tinted by `Texture.Color3`.
 - MeshParts get `TextureContent` set to a **colored copy** of the tile. Colors are rounded to 1/8 per channel, so copies are shared.
 
+### One connected skin
+
+With `Skin = true` (the default), the body reads as one surface instead of separate pieces. Each part maps a texture through its own UVs, so on plain clones the pattern starts over at every limb and each part seems to move on its own. The skin rebuilds every clone as a mesh made for the look:
+
+- **Geometry.** R15 MeshParts and file meshes (hats, hair) are read once per MeshId with `CreateEditableMeshAsync` and cached. R6 boxes are generated. The rebuilt classic head uses its own mesh.
+- **UVs.** One planar projection in the character's rest pose: faces toward the front or back take X and Y, the sides Z and Y, the tops X and Z, all divided by `TextureStuds`. The rest pose comes from the joints' `C0 * C1:Inverse()` walked from the root, so the projection does not depend on the pose the character was in when it was built.
+- **Colors.** Vertex colors carry the gradient by height across the whole body, in 12 bands. Vertex colors multiply the texture, so every target shares one white copy of the pattern, and Flow rewrites 12 colors per part instead of any vertex.
+- **Build.** `CreateMeshPartAsync(Content.fromObject(mesh))` per part, in a background thread, then all parts are swapped in at once. A target stays hidden until its pattern is generated and its skin is built, so it never shows in plain colors first. The EditableMeshes stay alive (the parts update from them) and are destroyed with the clones.
+- **Placement.** A MeshPart made from an EditableMesh keeps the mesh's own origin, unlike an asset MeshPart, which is centered on its bounds. Write the vertices in the source part's space and place the clone at the part's CFrame, with no extra offset.
+- **The real body.** Far away the engine draws a lower detail level of each mesh, and no clone matches its edge, so a rim of the avatar's own colors shows around the chams (pink hair around a gold head). `HideReal` (on by default) sets `LocalTransparencyModifier = 1` on the covered parts while the chams show, on this client only, and restores them when the chams hide or the ESP unloads. It stays off while `Outline` is on, because a Highlight draws nothing around hidden parts.
+- **Limits.** Meshes cannot offset a texture, so the skin flows by scrolling the image in whole texture pixels, with one layer. `Skin = false` gives the plain clones: smooth Texture offsets and the second layer on Part faces, but a pattern that restarts on each part.
+
 ### Animation
 
 - Part faces move the pattern with `Texture.OffsetStudsU/V`, which are sub-pixel, so the flow is smooth at any speed.

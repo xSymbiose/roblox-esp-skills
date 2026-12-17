@@ -79,6 +79,14 @@ local ViewportChams = {
 		-- every 2nd frame (half this height: every 3rd). 0 = every target every frame
 		-- a thin line around the silhouette: a Highlight on the real character with no fill, drawn
 		-- under the viewport, so only its rim outside the body shows (about 1 px)
+		-- one connected skin: the pattern and the gradient run across the whole body as one surface,
+		-- instead of starting over on each part (see "One connected skin" below)
+		Skin = true,
+		-- hides the real character's covered parts while its chams show (LocalTransparencyModifier,
+		-- this client only): far away the engine draws a lower detail level of each mesh, whose edge
+		-- no clone matches, so a rim of the avatar's own colors showed (pink hair around a gold
+		-- head). Not while Outline is on: a Highlight draws nothing around hidden parts
+		HideReal = true,
 		Outline = { Enabled = false, Color = Color3_fromRGB(0, 0, 0), Transparency = 0 },
 		TimeScale = 1, -- animation speed of every look: 0.25 is slow motion (recordings), 0 freezes it
 		AnimationRate = 60, -- pattern and flow updates per second (30 halves the writes)
@@ -97,6 +105,7 @@ end)(game:GetService("AssetService"))
 local PATTERN_SIZE = 256 -- finer steps when a MeshPart's copy scrolls by whole texture pixels
 local PERIOD = 8 -- noise cells across the tile: integer, so the tile wraps without a seam
 local patterns = {} -- name -> EditableImage, or false while generating
+local patternFailed = {} -- name -> true where the image could not be created
 
 local function hash(x, y)
 	x, y = x % PERIOD, y % PERIOD
@@ -247,6 +256,8 @@ local function pattern(name)
 		if ok and created then
 			created:WritePixelsBuffer(Vector2.zero, Vector2_new(n, n), data)
 			patterns[name] = created
+		else
+			patternFailed[name] = true
 		end
 	end)
 	return nil
@@ -352,6 +363,7 @@ end
 local CLASSIC_HEAD_SIZE = Vector3.new(1.213, 1.225, 1.213) -- at Scale 1.25 on a 2 x 1 x 1 Head part
 local CORNER_X, CORNER_Y = 0.30, 0.26 -- edge rounding, fraction of the unit mesh (radius 0.5, height 1)
 local headTemplate = nil -- MeshPart, nil while building, false if this client cannot build meshes
+local headGeometry = nil -- the same mesh's vertices and faces, for the skin
 
 local function buildClassicHead()
 	headTemplate = nil
@@ -408,7 +420,9 @@ local function buildClassicHead()
 					end
 				end
 			end
-			return AssetService:CreateMeshPartAsync(Content.fromObject(mesh))
+			local part = AssetService:CreateMeshPartAsync(Content.fromObject(mesh))
+			headGeometry = mesh
+			return part
 		end)
 		headTemplate = if ok and result then result else false
 	end)
@@ -457,6 +471,214 @@ local function fileMesh(meshId)
 		end
 	end)
 	return false
+end
+
+--------------------------------------------------------------------------------
+-- One connected skin. Each part maps the pattern through its own UVs, so the pattern starts over
+-- at every limb and the body reads as separate pieces moving on their own. A skin rebuilds each
+-- clone as a mesh whose UVs are one projection in the character's rest pose (faces toward the
+-- front or back from X and Y, sides from Z and Y, tops from X and Z), and whose vertex colors
+-- carry the gradient by height across the whole body. Vertex colors multiply the texture, so
+-- every target shares the one white copy of the pattern: no colored copies per part.
+-- Built once per character in the background; the plain clones show until it is ready.
+--------------------------------------------------------------------------------
+
+local SKIN_BANDS = 12 -- vertex color steps from head to feet: Flow rewrites these, not the vertices
+local WHITE = Color3.new(1, 1, 1)
+local hiddenReal = setmetatable({}, { __mode = "k" }) -- real parts this extension hid
+
+local function hideReal(t, hide)
+	if t.VPClones then
+		for _, entry in t.VPClones do
+			local part = entry.Part
+			if hide and not entry.Mesh then -- a kept SpecialMesh is not an exact copy: leave it
+				hiddenReal[part] = true
+				part.LocalTransparencyModifier = 1
+			elseif hiddenReal[part] then
+				hiddenReal[part] = nil
+				part.LocalTransparencyModifier = 0
+			end
+		end
+	end
+	t.VPRealHidden = hide or nil
+end
+local geometry = {} -- MeshId -> { Positions, Faces, Center, Size }, false while loading, true if unreadable
+
+local function readGeometry(editable)
+	local positions, faces = {}, {}
+	local low, high = Vector3.one * math.huge, -Vector3.one * math.huge
+	for _, vertex in editable:GetVertices() do
+		local p = editable:GetPosition(vertex)
+		positions[vertex] = p
+		low, high = low:Min(p), high:Max(p)
+	end
+	for _, face in editable:GetFaces() do
+		local v = editable:GetFaceVertices(face)
+		local normals = nil
+		local ok, ids = pcall(editable.GetFaceNormals, editable, face)
+		if ok and ids and #ids == 3 then
+			normals = { editable:GetNormal(ids[1]), editable:GetNormal(ids[2]), editable:GetNormal(ids[3]) }
+		end
+		faces[#faces + 1] = { v[1], v[2], v[3], normals }
+	end
+	return { Positions = positions, Faces = faces, Center = (low + high) * 0.5, Size = high - low }
+end
+
+-- yields: called from the skin builder only
+local function meshGeometry(key, content)
+	while geometry[key] == false do
+		task.wait()
+	end
+	if geometry[key] ~= nil then
+		return geometry[key]
+	end
+	geometry[key] = false
+	local ok, editable = pcall(AssetService.CreateEditableMeshAsync, AssetService, content)
+	if ok and editable then
+		local okRead, geo = pcall(readGeometry, editable)
+		editable:Destroy()
+		geometry[key] = if okRead then geo else true
+	else
+		geometry[key] = true
+	end
+	return geometry[key]
+end
+
+local function boxGeometry(size)
+	local half = size * 0.5
+	local positions, faces = {}, {}
+	for _, n in { Vector3.xAxis, -Vector3.xAxis, Vector3.yAxis, -Vector3.yAxis, Vector3.zAxis, -Vector3.zAxis } do
+		local a = if math.abs(n.X) > 0.5 then Vector3.yAxis else Vector3.xAxis
+		local b = n:Cross(a)
+		local c, A, B = n * half, a * half, b * half
+		local i = #positions
+		positions[i + 1], positions[i + 2] = c - A - B, c + A - B
+		positions[i + 3], positions[i + 4] = c + A + B, c - A + B
+		local normals = { n, n, n }
+		faces[#faces + 1] = { i + 1, i + 2, i + 3, normals }
+		faces[#faces + 1] = { i + 1, i + 3, i + 4, normals }
+	end
+	return { Positions = positions, Faces = faces, Center = Vector3.zero, Size = size }
+end
+
+-- each part's place in the rest pose, in the root's space: the joints without their animation,
+-- so the projection is the same whatever pose the character is in when it is built
+local function restPose(character, root)
+	local links = {}
+	for _, joint in character:GetDescendants() do
+		if joint:IsA("JointInstance") and joint.Part0 and joint.Part1 then
+			local a, b = joint.Part0, joint.Part1
+			links[a] = links[a] or {}
+			links[b] = links[b] or {}
+			local cf = joint.C0 * joint.C1:Inverse()
+			table.insert(links[a], { b, cf })
+			table.insert(links[b], { a, cf:Inverse() })
+		end
+	end
+	local rest, queue, head = { [root] = CFrame.identity }, { root }, 1
+	while queue[head] do
+		local part = queue[head]
+		head += 1
+		for _, link in links[part] or {} do
+			if not rest[link[1]] then
+				rest[link[1]] = rest[part] * link[2]
+				queue[#queue + 1] = link[1]
+			end
+		end
+	end
+	return function(part)
+		return rest[part] or root.CFrame:ToObjectSpace(part.CFrame)
+	end
+end
+
+-- yields. One skinned MeshPart for one clone, or nil where its mesh cannot be read
+local function skinFor(source, restCF, studs, topY, bottomY)
+	local geo, origin, scale, shift = nil, Vector3.zero, Vector3.one, Vector3.zero
+	if source.Kind == "Box" then
+		geo = boxGeometry(source.Size)
+	elseif source.Kind == "Head" then
+		geo = if headGeometry then readGeometry(headGeometry) else nil
+		if geo then
+			origin, scale = geo.Center, source.Size / geo.Size
+		end
+	else
+		geo = meshGeometry(source.Key, source.Content)
+		if type(geo) ~= "table" then
+			return nil
+		end
+		if source.Kind == "Mesh" then -- a MeshPart: its mesh is centered on its bounds and fills Size
+			origin, scale = geo.Center, source.Size / geo.Size
+		else -- a FileMesh: around the mesh's own origin, times Scale, plus Offset
+			scale, shift = source.Scale, source.Offset
+		end
+	end
+	if not geo then
+		return nil
+	end
+	local mesh = AssetService:CreateEditableMesh()
+	local ids, chars = {}, {}
+	for vertex, p in geo.Positions do
+		local lp = (p - origin) * scale + shift
+		ids[vertex] = mesh:AddVertex(lp)
+		chars[vertex] = restCF * lp
+	end
+	local colorIds, bands, bandOf = {}, {}, {}
+	for i = 1, SKIN_BANDS do
+		colorIds[i] = mesh:AddColor(WHITE, 1)
+		bands[i] = { Height = (i - 1) / (SKIN_BANDS - 1) }
+	end
+	local span = math.max(topY - bottomY, 0.1)
+	local uvs = { {}, {}, {} }
+	local function uvFor(vertex, axis)
+		local id = uvs[axis][vertex]
+		if not id then
+			local p = chars[vertex]
+			local uv = if axis == 3 then Vector2_new(p.X, -p.Y) elseif axis == 1 then Vector2_new(p.Z, -p.Y) else Vector2_new(p.X, p.Z)
+			id = mesh:AddUV(uv / studs)
+			uvs[axis][vertex] = id
+		end
+		return id
+	end
+	local function colorFor(vertex)
+		local id = bandOf[vertex]
+		if not id then
+			local k = math_clamp((topY - chars[vertex].Y) / span, 0, 1)
+			id = colorIds[math.floor(k * (SKIN_BANDS - 1) + 0.5) + 1]
+			bandOf[vertex] = id
+		end
+		return id
+	end
+	for _, face in geo.Faces do
+		local a, b, c = face[1], face[2], face[3]
+		local pa = chars[a]
+		local n = (chars[b] - pa):Cross(chars[c] - pa)
+		local ax, ay, az = math.abs(n.X), math.abs(n.Y), math.abs(n.Z)
+		local axis = if az >= ax and az >= ay then 3 elseif ax >= ay then 1 else 2
+		local id = mesh:AddTriangle(ids[a], ids[b], ids[c])
+		mesh:SetFaceUVs(id, { uvFor(a, axis), uvFor(b, axis), uvFor(c, axis) })
+		mesh:SetFaceColors(id, { colorFor(a), colorFor(b), colorFor(c) })
+		local normals = face[4]
+		if normals then
+			local list = {}
+			for i = 1, 3 do
+				local v = normals[i] / scale -- the inverse transpose of the scale keeps normals right
+				list[i] = mesh:AddNormal(if v.Magnitude > 1e-6 then v.Unit else Vector3.yAxis)
+			end
+			mesh:SetFaceNormals(id, list)
+		end
+	end
+	local ok, part = pcall(AssetService.CreateMeshPartAsync, AssetService, Content.fromObject(mesh),
+		{ CollisionFidelity = Enum.CollisionFidelity.Box })
+	if not ok or not part then
+		mesh:Destroy()
+		return nil
+	end
+	part.Size = part.MeshSize
+	part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch = true, false, false, false
+	part.Color = WHITE
+	-- a MeshPart made from an EditableMesh keeps the mesh's own origin (it is not centered on its
+	-- bounds): the vertices are already in the part's space, so the clone goes at the part's CFrame
+	return { Part = part, Mesh = mesh, ColorIds = colorIds, Bands = bands, Colors = {}, Rotate = nil }
 end
 
 local holder, shared, sharedCamera
@@ -532,7 +754,21 @@ local function twoTone(top, bottom, split)
 	})
 end
 
+local function destroySkins(t)
+	if t.VPClones then
+		for _, entry in t.VPClones do
+			if entry.Skin then
+				entry.Skin.Mesh:Destroy()
+				entry.Skin = nil
+			end
+		end
+	end
+end
+
 local function destroyView(t)
+	hideReal(t, false)
+	destroySkins(t)
+	t.VPSkinFor = nil
 	if t.VPOutline then
 		t.VPOutline:Destroy()
 		t.VPOutline = nil
@@ -541,6 +777,7 @@ local function destroyView(t)
 		t.VPHolder:Destroy() -- the target's Model in the shared viewport, or its own ViewportFrame
 	end
 	t.VPHolder, t.VPOwn, t.VPCamera, t.VPGradient, t.VPClones, t.VPFor, t.VPMode = nil, nil, nil, nil, nil, nil, nil
+	t.VPReady, t.VPSkinDone = nil, nil
 	t.VPWorld, t.VPBulkParts, t.VPBulkCFrames = nil, nil, nil
 	t.VPStyleKey, t.VPGradientKey, t.VPShownState = nil, nil, nil
 end
@@ -565,6 +802,8 @@ end
 
 -- clones of the body for one character: made on bind, never per frame
 local function buildClones(t, s)
+	hideReal(t, false)
+	destroySkins(t)
 	if t.VPClones then
 		for _, entry in t.VPClones do
 			entry.Clone:Destroy()
@@ -611,6 +850,12 @@ local function buildClones(t, s)
 				-- file meshes keep their exact shape and take color only
 				local mesh = clone:FindFirstChildOfClass("SpecialMesh")
 				local rotate = nil
+				local source = nil -- what the skin rebuilds this clone from
+				if part:IsA("MeshPart") and part.MeshId ~= "" then
+					source = { Kind = "Mesh", Key = part.MeshId, Content = part.MeshContent, Size = part.Size }
+				elseif not mesh and part:IsA("Part") and part.Shape == Enum.PartType.Block then
+					source = { Kind = "Box", Size = part.Size }
+				end
 				if mesh and mesh.MeshType == Enum.MeshType.Head then
 					local scale = mesh.Scale / 1.25 -- the fit was made at the default Scale 1.25
 					if headTemplate then
@@ -620,6 +865,7 @@ local function buildClones(t, s)
 						clone.Anchored = true
 						clone.CanCollide = false
 						mesh = nil
+						source = { Kind = "Head", Size = clone.Size }
 					else
 						-- fallback while the template builds, or where meshes cannot be built:
 						-- an upright cylinder of the same size (flat top: not exact)
@@ -634,7 +880,8 @@ local function buildClones(t, s)
 						end
 					end
 				elseif mesh and mesh.MeshType == Enum.MeshType.FileMesh and mesh.MeshId ~= "" then
-					local template = fileMesh(mesh.MeshId)
+					local fileId = mesh.MeshId
+					local template = fileMesh(fileId)
 					if typeof(template) == "Instance" then
 						local scale, offset = mesh.Scale, mesh.Offset
 						local center = template:GetAttribute("EspCenter") or Vector3.zero
@@ -644,6 +891,7 @@ local function buildClones(t, s)
 						clone.Anchored = true
 						clone.CanCollide = false
 						mesh = nil
+						source = { Kind = "File", Key = fileId, Content = Content.fromUri(fileId), Scale = scale, Offset = offset }
 						-- the MeshPart is centered on its bounds: move it back to where the SpecialMesh draws
 						local shift = center * scale + offset
 						if shift.Magnitude > 1e-4 then
@@ -665,6 +913,9 @@ local function buildClones(t, s)
 						clone.Shape = Enum.PartType.Cylinder
 					end
 					clone.Size = size
+					if kind == Enum.MeshType.Brick then
+						source = { Kind = "Box", Size = size }
+					end
 				end
 				clone.Parent = t.VPWorld or t.VPHolder
 				clones[#clones + 1] = {
@@ -675,6 +926,7 @@ local function buildClones(t, s)
 					Mesh = mesh ~= nil, -- other meshes (hats, file meshes): steady color, no texture
 					MeshPart = clone:IsA("MeshPart"), -- textured through TextureContent (UVs), tinted copies
 					Rotate = rotate,
+					Source = source,
 					Small = part.Size.Magnitude < 0.8, -- hands, feet, small accessories
 				}
 			end
@@ -735,6 +987,22 @@ local function colorPass(t, s, now)
 	end
 	local patterned = (s.Texture ~= "" or s.Pattern ~= "") and not lod
 	for _, entry in t.VPClones do
+		local skin = entry.Skin
+		if skin then -- one white pattern for every part, the gradient in the vertex colors
+			local image = if patterned and s.Texture == "" then tintedPattern(s.Pattern, WHITE) else nil
+			if skin.Image ~= image then
+				skin.Image = image
+				entry.Clone.TextureContent = if image then Content.fromObject(image) else Content.none
+			end
+			local colors = skin.Colors
+			for i, band in skin.Bands do
+				local c = if perTarget then WHITE else partColor(s, band, top, bottom, now)
+				if colors[i] ~= c then
+					colors[i] = c
+					skin.Mesh:SetColor(skin.ColorIds[i], c)
+				end
+			end
+		end
 		local color = if perTarget then Color3.new(1, 1, 1) else partColor(s, entry, top, bottom, now)
 		if entry.Mesh and patterned then
 			-- file meshes (hats) take no pattern: a steady, slightly darker shade keeps them apart from
@@ -742,7 +1010,7 @@ local function colorPass(t, s, now)
 			color = Color3.new(color.R * 0.8, color.G * 0.8, color.B * 0.8)
 		end
 		local clone = entry.Clone
-		if entry.Color ~= color then
+		if not skin and entry.Color ~= color then
 			entry.Color = color
 			clone.Color = color
 			for _, item in entry.Textures do
@@ -889,6 +1157,52 @@ local function lookFor(t, s)
 	return merged
 end
 
+-- yields in its own thread: skins every clone of the target, then swaps them in at once
+local function buildSkin(t, s)
+	local clones, character, root = t.VPClones, t.Character, t.Root
+	local corners = t.ExtCorners
+	local topY = if corners then corners[8].Y else 2.5
+	local bottomY = if corners then corners[1].Y else -3
+	local studs, material = s.TextureStuds, Materials[s.Material] or Enum.Material.Neon
+	task.spawn(function()
+		local rest = restPose(character, root)
+		local built = {}
+		for i, entry in clones do
+			if entry.Source then
+				local ok, result = pcall(skinFor, entry.Source, rest(entry.Part), studs, topY, bottomY)
+				if ok and result then
+					built[i] = result
+				end
+			end
+			if t.VPClones ~= clones then -- rebuilt or removed meanwhile
+				for _, b in built do
+					b.Part:Destroy()
+					b.Mesh:Destroy()
+				end
+				return
+			end
+		end
+		for i, b in built do
+			local entry = clones[i]
+			local old = entry.Clone
+			b.Part.Material = material
+			b.Part.Parent = old.Parent
+			old:Destroy()
+			if entry.Skin then
+				entry.Skin.Mesh:Destroy()
+			end
+			for _, item in entry.Textures do
+				item.Texture:Destroy()
+			end
+			table_clear(entry.Textures)
+			entry.Clone, entry.Rotate, entry.Skin = b.Part, b.Rotate, b
+			entry.Front, entry.Back, entry.Mesh, entry.MeshPart = nil, nil, false, true
+			entry.LastCF, entry.Color, entry.Alpha = nil, nil, nil
+		end
+		t.VPSkinDone = clones
+	end)
+end
+
 local function rank(kit, now)
 	local s = kit.Settings.ViewportChams
 	table_clear(ranked)
@@ -919,9 +1233,22 @@ local function rank(kit, now)
 			buildClones(t, ls)
 		end
 		applyLook(t, ls, now)
+		if ls.Skin and ls.Pattern ~= "" and ls.Texture == "" and t.VPClones then
+			local key = ls.Pattern .. ls.TextureStuds .. ls.Material
+			if t.VPSkinFor ~= t.VPClones or t.VPSkinKey ~= key then
+				t.VPSkinFor, t.VPSkinKey = t.VPClones, key
+				buildSkin(t, ls)
+			end
+		end
 		if ls.Pattern ~= "" and ls.Texture == "" then
 			activePatterns[ls.Pattern] = ls
 		end
+		-- shown only once its look is complete: the pattern generated and the skin built, so a
+		-- target never flashes in plain colors first
+		local patterned = ls.Pattern ~= "" and ls.Texture == ""
+		local image = patterns[ls.Pattern]
+		local generated = (image ~= nil and image ~= false) or patternFailed[ls.Pattern] or not Generators[ls.Pattern]
+		t.VPReady = not patterned or (generated and (not ls.Skin or t.VPSkinDone == t.VPClones))
 		local outline = ls.Outline
 		if outline and outline.Enabled then
 			local h = t.VPOutline
@@ -1010,7 +1337,7 @@ function ViewportChams.Frame(kit)
 			-- 12 targets, 7 off screen: 18.5 ms per frame with them, 6.65 ms without.
 			-- A target leaves the viewport when its body is outside the screen plus its own size
 			local root = t.Root
-			local on = t.Active and root ~= nil and root.Parent ~= nil
+			local on = t.Active and t.VPReady and root ~= nil and root.Parent ~= nil
 			local every = 1
 			if on then
 				local p = WorldToViewportPoint(camera, root.Position)
@@ -1093,6 +1420,11 @@ function ViewportChams.Frame(kit)
 					gradient.Offset = Vector2_new(0, center + flow)
 				end
 			end
+			local look = t.VPLook or s
+			local hide = on and look.HideReal and not (look.Outline and look.Outline.Enabled) or false
+			if (t.VPRealHidden or false) ~= hide then
+				hideReal(t, hide)
+			end
 			if t.VPShownState ~= on then
 				t.VPShownState = on
 				local h = t.VPOutline
@@ -1155,6 +1487,12 @@ function ViewportChams.Unload()
 	end
 	table_clear(tinted)
 	table_clear(scroll)
+	table_clear(geometry)
+	headGeometry = nil
+	for part in hiddenReal do
+		part.LocalTransparencyModifier = 0
+	end
+	table_clear(hiddenReal)
 	if holder then
 		holder:Destroy()
 		holder = nil
