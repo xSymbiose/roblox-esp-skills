@@ -18,7 +18,7 @@ Build it right:
 - **`roblox-esp-pixel`**: pixel-perfect drawing. Snapping, symmetric boxes, inline and outline, flush bars, no jitter, the pixel harness.
 - **`roblox-esp-elements`**: one element at a time. Box, bars, text stack, chams and the Highlight limit, skeleton, tracers, arrows, fade, colors.
 - **`roblox-esp-boxes`**: the box types. Rig, bounds, corner, filled, 3D with near-plane clipping, engine boxes, glow, stroke weights, gutters, the load-order trap.
-- **`roblox-esp-chams`**: chams. Highlight by default, split visible / hidden, designed animated chams with 50 presets and a tuning guide, the engine rules and the mistakes to avoid.
+- **`roblox-esp-chams`**: chams. Highlight by default, split visible / hidden, designed animated chams with 53 presets and a tuning guide, the engine rules and the mistakes to avoid.
 - **`roblox-esp-renderers`**: Drawing vs GUI vs Highlight vs BillboardGui, fonts, executor support, the renderer interface.
 - **`roblox-esp-targets`**: players, respawns, death, leave, custom characters, streaming, vehicles, teams, friends, NPCs, items, visible check.
 - **`roblox-esp-radar`**: radar and off-screen arrows. Shapes, drag and anchors, categories, markers, arrow styles, all themable.

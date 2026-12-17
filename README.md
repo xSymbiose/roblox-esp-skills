@@ -71,7 +71,7 @@ Plugin skills are namespaced, so you call them as `/roblox-esp:roblox-esp-archit
 - **[roblox-esp-math](skills/roblox-esp-math/SKILL.md)**: projection and geometry, correct and cheap.
 - **[roblox-esp-pixel](skills/roblox-esp-pixel/SKILL.md)**: pixel-perfect rendering. One pixel grid, snapped edges, symmetric boxes, inline and outline at the right width, stroke weights, bars flush with the box, no 1px jitter, Drawing's own pixel rules, a [pixel test harness](skills/roblox-esp-pixel/scripts/pixel-test.lua) and an automatic [pixel audit](skills/roblox-esp-pixel/scripts/pixel-audit.py).
 - **[roblox-esp-boxes](skills/roblox-esp-boxes/SKILL.md)**: the box types. Rig, bounds, corner, filled, 3D with near-plane clipping, engine boxes, glow (layered rings, 9-slice image, model glow), an image inside the box (each player's avatar, or any image), stroke weights, gutters.
-- **[roblox-esp-chams](skills/roblox-esp-chams/SKILL.md)**: the chams systems. Highlight chams by default (any executor), split visible / hidden chams, and designed chams in pure Luau with animated patterns (lava, ocean, lightning, galaxy, ice, flames, plasma, circuits, scales). With [50 presets](skills/roblox-esp-chams/references/presets.md), a tuning guide, the engine rules they depend on, and the mistakes to avoid.
+- **[roblox-esp-chams](skills/roblox-esp-chams/SKILL.md)**: the chams systems. Highlight chams by default (any executor), split visible / hidden chams, and designed chams in pure Luau with animated patterns (lava, ocean, lightning, galaxy, ice, flames, plasma, circuits, scales). With [53 presets](skills/roblox-esp-chams/references/presets.md), a tuning guide, the engine rules they depend on, and the mistakes to avoid.
 - **[roblox-esp-elements](skills/roblox-esp-elements/SKILL.md)**: the contract and the traps of each element, with a cost sheet.
 - **[roblox-esp-renderers](skills/roblox-esp-renderers/SKILL.md)**: Drawing, GUI, Highlight, adornments, BillboardGui, fonts, mobile executors, and [drawing-gui.lua](skills/roblox-esp-renderers/references/drawing-gui.lua), a Drawing API on GUI for executors without Drawing.
 - **[roblox-esp-targets](skills/roblox-esp-targets/SKILL.md)**: players, respawns, death, leave, custom characters, StreamingEnabled, vehicles, teams, friends, NPCs, items, visible check.
@@ -102,7 +102,7 @@ skills/
   roblox-esp-architecture/   the structure; references: esp-template.lua, adapters, extensions/
     references/extensions/   the add-ons for the template, plugged in with ESP.Use:
                              skeleton, flags, arrows, radar, box3d, box-adornment, glow,
-                             split-chams, viewport-chams, chams-themes (50 presets), box-image
+                             split-chams, viewport-chams, chams-themes (53 presets), box-image
   roblox-esp-math/           projection and geometry
   roblox-esp-pixel/          pixel-perfect rules; scripts: pixel-test.lua, capture.py, pixel-audit.py
   roblox-esp-boxes/          box types

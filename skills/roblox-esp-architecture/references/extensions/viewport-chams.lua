@@ -66,7 +66,7 @@ local ViewportChams = {
 		Accessories = true, -- hats, hair, worn items
 		Tools = true, -- held tools
 		Pattern = "Marble", -- generated in Luau: "Marble", "Waves", "Veins", "Clouds", "Stars", "Cells",
-		-- "Rings", "Stripes", "Plasma", "Flames", "Circuit", "Scales", or "" (none)
+		-- "Rings", "Stripes", "Plasma", "Flames", "Circuit", "Scales", "Caustics", or "" (none)
 		Texture = "", -- or a tileable rbxassetid of your own, used instead of Pattern
 		TextureStuds = 3, -- tile size in studs
 		TextureSpeed = Vector2_new(0.4, 1.2), -- studs per second the pattern flows (U, V)
@@ -77,6 +77,9 @@ local ViewportChams = {
 		-- they are a pixel or two. 0 = always render every part
 		PoseFullHeight = 80, -- px: targets this tall or more update their pose every frame; smaller ones
 		-- every 2nd frame (half this height: every 3rd). 0 = every target every frame
+		-- a thin line around the silhouette: a Highlight on the real character with no fill, drawn
+		-- under the viewport, so only its rim outside the body shows (about 1 px)
+		Outline = { Enabled = false, Color = Color3_fromRGB(0, 0, 0), Transparency = 0 },
 		AnimationRate = 60, -- pattern and flow updates per second (30 halves the writes)
 	},
 }
@@ -156,6 +159,11 @@ local Generators = {
 			star = math.clamp(1 - math.sqrt(fx * fx + fy * fy) / radius, 0, 1) ^ 1.5
 		end
 		return math.min(base + star, 1)
+	end,
+	Caustics = function(u, v) -- bright veins over a colored body (not black between them): arcane, energy
+		local n = fbm(u + fbm(v, u, 3) * 0.8, v, 5)
+		local ridge = math.clamp(1 - math.abs(n - 0.5) * 9, 0, 1) ^ 3
+		return 0.32 + 0.68 * ridge
 	end,
 	Cells = function(u, v) -- ice, crystal, scales
 		local best = 9
@@ -524,6 +532,10 @@ local function twoTone(top, bottom, split)
 end
 
 local function destroyView(t)
+	if t.VPOutline then
+		t.VPOutline:Destroy()
+		t.VPOutline = nil
+	end
 	if t.VPHolder then
 		t.VPHolder:Destroy() -- the target's Model in the shared viewport, or its own ViewportFrame
 	end
@@ -909,6 +921,23 @@ local function rank(kit, now)
 		if ls.Pattern ~= "" and ls.Texture == "" then
 			activePatterns[ls.Pattern] = ls
 		end
+		local outline = ls.Outline
+		if outline and outline.Enabled then
+			local h = t.VPOutline
+			if not h then
+				h = Instance.new("Highlight") -- esp-lint-ignore ESP-CODE-05 one per ranked target, capped by MaxTargets
+				h.FillTransparency = 1
+				h.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+				h.Parent = kit.Folder
+				t.VPOutline = h
+				t.VPShownState = nil -- re-apply the visibility below on the next frame
+			end
+			h.OutlineColor = outline.Color
+			h.OutlineTransparency = outline.Transparency
+		elseif t.VPOutline then
+			t.VPOutline:Destroy()
+			t.VPOutline = nil
+		end
 	end
 	for _, t in kit.Targets do
 		if t.VPHolder and not keep[t] then
@@ -1060,6 +1089,11 @@ function ViewportChams.Frame(kit)
 			end
 			if t.VPShownState ~= on then
 				t.VPShownState = on
+				local h = t.VPOutline
+				if h then -- one Highlight per adornee: release the character while hidden
+					h.Adornee = if on then t.Character else nil
+					h.Enabled = on
+				end
 				if t.VPOwn then
 					t.VPOwn.Visible = on
 				else
@@ -1093,6 +1127,9 @@ function ViewportChams.Draw(t, frame, kit)
 end
 
 function ViewportChams.Bind(t)
+	if t.VPOutline and t.VPShownState then
+		t.VPOutline.Adornee = t.Character -- the outline follows the new character
+	end
 	t.VPFor = nil -- clones are rebuilt for the new character on the next slow tick
 end
 

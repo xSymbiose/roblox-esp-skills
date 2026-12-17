@@ -11,7 +11,7 @@ for _, name in Presets.Order do print(name) end                     -- for a dro
 
 A preset sets each look field, and the ones it leaves out take the defaults below. Switching presets never keeps a value from the previous one.
 
-## The Presets (50)
+## The Presets (53)
 
 | Preset | Pattern | Style | Colors (top → bottom) | Material | Motion |
 | --- | --- | --- | --- | --- | --- |
@@ -64,13 +64,16 @@ A preset sets each look field, and the ones it leaves out take the defaults belo
 | Starlight | Stars | Solid | warm white | SmoothPlastic | very slow drift |
 | Cosmic | Stars | Flow | pink → cyan | SmoothPlastic | drift, colors cycle |
 | Emerald | Cells | Gradient | mint → deep green, shaded | Glass | barely moving |
+| Lilac | Marble | Gradient | lavender → dusk violet, lilac outline | SmoothPlastic | (0.6, 0.9) |
+| Amethyst | Clouds | Gradient | orchid → plum, black outline | SmoothPlastic | slow drift (0.3, 0.4) |
+| Arcane | Caustics | Gradient | bright pink veins on violet, black outline | SmoothPlastic | (0.7, 0.5) |
 | Flat | none | Solid | one color, matte, 75 % | SmoothPlastic | none: the calm default |
 
 ## Settings
 
 | Field | Default | What it does | Turn it |
 | --- | --- | --- | --- |
-| `Pattern` | `"Marble"` | The generated tile: `Marble` (warped bands: lava, gold), `Waves` (water lines), `Veins` (lightning ridges), `Clouds` (nebula), `Stars` (nebula + stars), `Cells` (ice, crust), `Rings` (ripples), `Stripes` (diagonal bands), `Plasma` (interfering waves), `Flames` (rising tongues), `Circuit` (traces and nodes), `Scales` (round scales), `""` (flat color) | Change the material of the look |
+| `Pattern` | `"Marble"` | The generated tile: `Marble` (warped bands: lava, gold), `Waves` (water lines), `Veins` (lightning ridges), `Clouds` (nebula), `Stars` (nebula + stars), `Cells` (ice, crust), `Rings` (ripples), `Stripes` (diagonal bands), `Plasma` (interfering waves), `Flames` (rising tongues), `Circuit` (traces and nodes), `Scales` (round scales), `Caustics` (bright veins over a colored body), `""` (flat color) | Change the material of the look |
 | `Texture` | `""` | A tileable `rbxassetid://` of your own, used instead of `Pattern` | For a pattern the generators cannot make |
 | `TextureStuds` | `3` | Size of one tile in studs | Smaller = finer, busier pattern; larger = bigger shapes |
 | `TextureSpeed` | `(0.4, 1.2)` | Studs per second the pattern flows, `X` sideways, `Y` up | **Speed**: multiply both (×0.5 slower, ×2 faster). **Direction**: the sign (`Y < 0` flows down). **Still**: `(0, 0)` |
@@ -92,6 +95,7 @@ A preset sets each look field, and the ones it leaves out take the defaults belo
 | `MaxDistance` | unlimited (`math.huge`) | Studs; every player by default | Set it only when asked, for example 20 for near players only |
 | `Accessories` | `true` | Hats, hair and every worn item get the chams | Off for a cleaner silhouette |
 | `Tools` | `true` | Held tools get the chams | Off to keep the weapon readable |
+| `Outline` | off | `{ Enabled, Color, Transparency }`: a thin line around the silhouette, from a no-fill Highlight on the real character (about 1 px shows outside the body) | On for a defined, sticker-like look; black on light patterns, a tint of the color on dark ones |
 | `PatternMinHeight` | 90 | Box height in pixels under which the pattern switches to coarser tiles (1.5×, 2×, 3×) | Raise it if far targets shimmer |
 | `FlatBelow` | 0 | Box height in pixels under which the target shows flat colors; 0 = never | 16 to 24 if tiny targets shimmer |
 

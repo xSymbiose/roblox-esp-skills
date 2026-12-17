@@ -134,7 +134,7 @@ Elements beyond the core plug in with `ESP.Use(extension)`, without touching the
 | [split-chams.lua](references/extensions/split-chams.lua) | Visible parts in one color, hidden parts in another (Highlight per part) | `SplitChams` |
 | [viewport-chams.lua](references/extensions/viewport-chams.lua) | Designed chams in pure Luau with animated patterns, two-tone and flow, exact on any head | `ViewportChams` |
 | [box-image.lua](references/extensions/box-image.lua) | An image inside each box, either each player's avatar headshot or a file, URL or base64 image | `BoxImage` |
-| [chams-themes.lua](references/extensions/chams-themes.lua) | 50 presets for viewport chams, `Presets.With` for variants | (a patch table) |
+| [chams-themes.lua](references/extensions/chams-themes.lua) | 53 presets for viewport chams, `Presets.With` for variants | (a patch table) |
 
 The core itself has `Box.Mode` (`"Rig"` head to feet, `"Bounds"` body extents), `Box.Style` (`"Full"`, `"Corner"`), and the stroke weights `Box.Thickness` and `Box.OutlineWidth` (roblox-esp-boxes).
 

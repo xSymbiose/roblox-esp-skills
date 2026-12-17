@@ -1,6 +1,6 @@
 ---
 name: roblox-esp-chams
-description: Chams for a Roblox / Luau ESP. Covers Highlight chams (the default, any executor) with the 255 limit and a nearest-first cap, split chams that color visible and hidden body parts apart, and designed chams in pure Luau through one shared ViewportFrame, with generated animated patterns (lava, ocean, lightning, galaxy, ice, flames, plasma, circuits, scales, ripples, stripes), two-tone splits, flow, ForceField rims, heads, hats and tools cloned to their real shape, 50 presets and a tuning guide for speed, colors, tile size, opacity, range and cost. Use when the user wants chams, glow chams, wallhack colors, visible or hidden colors, animated or textured chams, chams themes or presets, wants to reproduce a chams look from a screenshot or script, or when chams vanish, flicker, miss players, sit wrong on heads or hats, or cost FPS.
+description: Chams for a Roblox / Luau ESP. Covers Highlight chams (the default, any executor) with the 255 limit and a nearest-first cap, split chams that color visible and hidden body parts apart, and designed chams in pure Luau through one shared ViewportFrame, with generated animated patterns (lava, ocean, lightning, galaxy, ice, flames, plasma, circuits, scales, ripples, stripes), two-tone splits, flow, ForceField rims, heads, hats and tools cloned to their real shape, 53 presets and a tuning guide for speed, colors, tile size, opacity, range and cost. Use when the user wants chams, glow chams, wallhack colors, visible or hidden colors, animated or textured chams, chams themes or presets, wants to reproduce a chams look from a screenshot or script, or when chams vanish, flicker, miss players, sit wrong on heads or hats, or cost FPS.
 ---
 
 # Roblox ESP Chams
@@ -138,6 +138,10 @@ Each part is cloned by kind, so heads keep their real shape. The shapes below ma
 
 - Clones are rebuilt on bind. The target's `Model` (or viewport) is destroyed on remove. The viewport, patterns, colored copies, head template and mesh templates are destroyed on unload.
 - Each look field changes live through `ESP.Configure`, and a preset is one such patch ([references/presets.md](references/presets.md)).
+
+### Outline
+
+`Outline = { Enabled = true, Color = ..., Transparency = 0 }` draws a thin line around the silhouette. It is a Highlight on the real character with no fill, `AlwaysOnTop`, under the viewport: the clones cover the inside and only the Highlight's rim outside the body shows, about 1 px. One Highlight per target while it is shown; it releases its `Adornee` when the target is hidden, and the core's Highlight chams stay off (one Highlight per adornee).
 
 ### One look per target
 

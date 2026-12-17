@@ -10,7 +10,7 @@
 
 	Fields a preset sets:
 	  Pattern       Marble, Waves, Veins, Clouds, Stars, Cells, Rings, Stripes, Plasma, Flames,
-	                Circuit, Scales, or "" for flat color
+	                Circuit, Scales, Caustics, or "" for flat color
 	  Style         Solid, TwoTone (hard split at Split), Gradient (top to bottom), Flow (colors cycle)
 	  Color, Second top and bottom colors
 	  Material      SmoothPlastic (exact colors under Flat lighting: the patterned presets use it),
@@ -26,6 +26,7 @@ local V2 = Vector2.new
 local DEFAULTS = {
 	Pattern = "", Style = "Solid", Split = 0.45, FlowSpeed = 0.35, Material = "SmoothPlastic", Lighting = "Flat",
 	Opacity = 0.9, TextureStuds = 3, TextureSpeed = V2(0.4, 1.2), Layers = 2, SecondLayerOpacity = 0.5,
+	Outline = { Enabled = false, Color = rgb(0, 0, 0), Transparency = 0 },
 }
 
 local function preset(fields)
@@ -98,6 +99,10 @@ local Presets = {
 	Starlight = preset({ Pattern = "Stars", Style = "Solid", Color = rgb(255, 245, 200), Material = "SmoothPlastic", TextureStuds = 3, TextureSpeed = V2(0.15, 0.3) }),
 	Cosmic = preset({ Pattern = "Stars", Style = "Flow", Color = rgb(255, 120, 255), Second = rgb(60, 200, 255), Material = "SmoothPlastic", TextureStuds = 4, TextureSpeed = V2(0.2, 0.4), FlowSpeed = 0.3 }),
 	Emerald = preset({ Pattern = "Cells", Style = "Gradient", Color = rgb(140, 255, 180), Second = rgb(10, 100, 60), Material = "Glass", Lighting = "Shaded", TextureStuds = 2, TextureSpeed = V2(0.2, 0.2) }),
+	-- with a silhouette outline
+	Lilac = preset({ Pattern = "Marble", Style = "Gradient", Color = rgb(230, 195, 255), Second = rgb(120, 85, 150), Material = "SmoothPlastic", TextureStuds = 2, TextureSpeed = V2(0.6, 0.9), Outline = { Enabled = true, Color = rgb(220, 180, 255), Transparency = 0 } }),
+	Amethyst = preset({ Pattern = "Clouds", Style = "Gradient", Color = rgb(205, 95, 195), Second = rgb(95, 35, 95), Material = "SmoothPlastic", TextureStuds = 4, TextureSpeed = V2(0.3, 0.4), Outline = { Enabled = true, Color = rgb(0, 0, 0), Transparency = 0 } }),
+	Arcane = preset({ Pattern = "Caustics", Style = "Gradient", Color = rgb(250, 150, 255), Second = rgb(150, 60, 170), Material = "SmoothPlastic", TextureStuds = 2.5, TextureSpeed = V2(0.7, 0.5), Outline = { Enabled = true, Color = rgb(0, 0, 0), Transparency = 0 } }),
 	Flat = preset({ Pattern = "", Style = "Solid", Color = rgb(235, 90, 120), Material = "SmoothPlastic", Lighting = "Flat", Opacity = 0.75 }),
 }
 
@@ -116,6 +121,7 @@ Presets.Order = {
 	"Cyber", "Mainframe", "Overclock",
 	"Dragon", "Serpent", "Mermaid",
 	"Magma", "Thunder", "Poison", "Bloodmoon", "DeepSea", "Starlight", "Cosmic", "Emerald",
+	"Lilac", "Amethyst", "Arcane",
 	"Flat",
 }
 

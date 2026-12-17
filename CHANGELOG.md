@@ -21,7 +21,7 @@ First release.
 - `roblox-esp-review`: strict review by severity, and `esp-lint.mjs`, a dependency-free linter that traces per-frame code
 - `roblox-esp-pixel`: pixel snapping, symmetric boxes, inline and outline geometry, bars and text on the grid, jitter hysteresis, inset traps, `pixel-test.lua`
 - `roblox-esp-boxes`: rig, bounds, corner, filled, 3D with near-plane clipping, engine boxes, glow, stroke weights, gutters, the character load-order trap
-- `roblox-esp-chams`: Highlight by default, split chams, designed chams in pure Luau, engine rules, heads and meshes table, 15 mistakes to avoid, `presets.md` with 50 presets and their settings
+- `roblox-esp-chams`: Highlight by default, split chams, designed chams in pure Luau, engine rules, heads and meshes table, 15 mistakes to avoid, `presets.md` with 53 presets and their settings
 - `ask-roblox-esp`: router over the skills
 
 ### References and tools
@@ -30,7 +30,7 @@ First release.
 - Extensions for the template (`ESP.Use`): skeleton on joint points, flags, OOF arrows (ring or edge, triangle or chevron, distance scale, pulse, categories), radar (square or round, draggable, anchored, categories, names, custom markers), 3D box, engine box, glow (layered rings or 9-slice image)
 - Template: `Box.Mode` Rig or Bounds, stroke weights (`Box.Thickness`, `Box.OutlineWidth`) with gutters that follow, categories (`Adapter.GetCategory`, cached friends), rebind while a character loads, `Remove` hook, `Kit.SetLine`, `Kit.StrokeWidths`, `Kit.Folder`
 - `box-image.lua`: an image inside each box with Drawing Image, either each player's avatar headshot or a file, URL or base64 image, Fit or Fill, inside the stroke
-- Chams extensions: `split-chams.lua`, `viewport-chams.lua` (shared viewport, Luau-generated animated patterns, colored copies for MeshParts, fitted classic head mesh, LOD), `chams-themes.lua` (50 presets, 12 Luau-generated patterns)
+- Chams extensions: `split-chams.lua`, `viewport-chams.lua` (shared viewport, Luau-generated animated patterns, colored copies for MeshParts, fitted classic head mesh, LOD), `chams-themes.lua` (53 presets, 13 Luau-generated patterns)
 - Faster extensions: prebuilt lists per hook and a disabled path that costs nothing (ESP Lua from 0.50 to 0.23 ms per frame)
 - Faster designed chams: culled off screen, moved with one `WorldModel:BulkMoveTo`, fewer parts and pose updates on small targets (from 13.5 to about 0.8 ms for 9 targets on screen)
 - `optimization-log.md`, in place of the lessons taken from third-party sources
