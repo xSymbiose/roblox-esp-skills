@@ -1,0 +1,7 @@
+std = "executor"
+
+[lints]
+unused_variable = "allow"
+shadowing = "allow"
+multiple_statements = "allow"
+global_usage = "allow" # getgenv() or _G: the fallback outside an executor is intended

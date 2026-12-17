@@ -1,0 +1,4 @@
+* text=auto eol=lf
+skills/**/*.md linguist-detectable
+skills/**/*.lua linguist-language=Luau
+README.md linguist-documentation

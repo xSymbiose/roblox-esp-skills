@@ -1,0 +1,58 @@
+# Globals provided by Roblox executors, for selene. Not part of the Roblox engine API.
+base: roblox
+globals:
+  crypt.base64decode:
+    args:
+      - type: string
+  base64_decode:
+    args:
+      - type: string
+  getgenv:
+    args: []
+  gethui:
+    args: []
+  cloneref:
+    args:
+      - type: any
+  getcustomasset:
+    args:
+      - type: string
+  isfile:
+    args:
+      - type: string
+  isfolder:
+    args:
+      - type: string
+  readfile:
+    args:
+      - type: string
+  writefile:
+    args:
+      - type: string
+      - type: string
+  makefolder:
+    args:
+      - type: string
+  listfiles:
+    args:
+      - type: string
+  getexecutorname:
+    args: []
+  setthreadidentity:
+    args:
+      - type: number
+  getthreadidentity:
+    args: []
+  cleardrawcache:
+    args: []
+  Drawing:
+    property: full-write
+  Drawing.new:
+    args:
+      - type: string
+  Drawing.Fonts:
+    property: read-only
+  LPH_OBFUSCATED:
+    property: read-only
+  LPH_NO_VIRTUALIZE:
+    property: full-write

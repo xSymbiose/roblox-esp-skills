@@ -1,0 +1,75 @@
+name: check
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  lint-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: esp-lint fixtures
+        run: node skills/roblox-esp-review/scripts/tests/run-tests.mjs
+      - name: esp-lint on the shipped Luau
+        run: node skills/roblox-esp-review/scripts/esp-lint.mjs --strict skills/roblox-esp-architecture skills/roblox-esp-renderers skills/roblox-esp-themes skills/roblox-esp-pixel
+      - name: links and skill frontmatter
+        run: |
+          node -e '
+          const fs=require("fs"),path=require("path");let bad=0;
+          function walk(d){for(const e of fs.readdirSync(d,{withFileTypes:true})){const p=path.join(d,e.name);if(e.isDirectory()){walk(p)}else if(e.name.endsWith(".md")){const s=fs.readFileSync(p,"utf8");for(const l of s.matchAll(/\]\(([^)#]+?)\)/g)){const t=l[1];if(/^https?:/.test(t))continue;if(!fs.existsSync(path.join(path.dirname(p),t))){console.log("broken link "+p+" -> "+t);bad++}}}}}
+          walk("skills");
+          for(const d of fs.readdirSync("skills")){const p=path.join("skills",d,"SKILL.md");const s=fs.readFileSync(p,"utf8");const m=s.match(/^---\nname: (.+)\ndescription: (.+)\n/);if(!m||m[1]!==d){console.log("frontmatter "+d);bad++}}
+          process.exit(bad?1:0)'
+
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: compile the pixel tools
+        run: python -m py_compile skills/roblox-esp-pixel/scripts/capture.py skills/roblox-esp-pixel/scripts/pixel-audit.py
+
+  luau-syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: install luau
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          url=$(gh api repos/luau-lang/luau/releases/latest --jq '.assets[] | select(.name | test("ubuntu")) | .browser_download_url' | head -1)
+          curl -sSL -o luau.zip "$url"
+          unzip -q luau.zip -d luau
+          chmod +x luau/*
+      - name: compile every shipped .lua file
+        run: |
+          status=0
+          for f in $(git ls-files 'skills/**/*.lua'); do
+            if ! ./luau/luau-compile --binary "$f" > /dev/null; then
+              echo "::error file=$f::does not compile"
+              status=1
+            fi
+          done
+          exit $status
+
+  selene:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: install selene
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          url=$(gh api repos/Kampfkarren/selene/releases/latest --jq '.assets[] | select(.name | test("linux")) | select(.name | test("light") | not) | .browser_download_url' | head -1)
+          curl -sSL -o selene.zip "$url"
+          unzip -q selene.zip
+          chmod +x selene
+          ./selene generate-roblox-std
+      - name: undefined variables
+        run: ./selene $(git ls-files 'skills/**/*.lua')

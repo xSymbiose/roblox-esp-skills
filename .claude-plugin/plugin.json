@@ -1,0 +1,12 @@
+{
+  "name": "roblox-esp",
+  "description": "Build Roblox / Luau ESPs that cost almost nothing per frame: one render loop, objects created once, compared writes, a slow tick, exact projection, clean visuals, a reference ESP, a linter and a benchmark.",
+  "version": "1.0.0",
+  "author": {
+    "name": "xSymbiose",
+    "url": "https://github.com/xSymbiose"
+  },
+  "repository": "https://github.com/xSymbiose/roblox-esp-skills",
+  "license": "MIT",
+  "keywords": ["roblox", "luau", "esp", "performance", "executor", "drawing"]
+}

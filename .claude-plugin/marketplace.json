@@ -1,0 +1,15 @@
+{
+  "name": "xsymbiose-esp",
+  "description": "Roblox ESP Skills: build fast, clean Roblox / Luau ESPs.",
+  "owner": {
+    "name": "xSymbiose",
+    "url": "https://github.com/xSymbiose"
+  },
+  "plugins": [
+    {
+      "name": "roblox-esp",
+      "source": "./",
+      "description": "Build Roblox / Luau ESPs that cost almost nothing per frame: one render loop, objects created once, compared writes, a slow tick, exact projection, clean visuals, a reference ESP, a linter and a benchmark."
+    }
+  ]
+}
