@@ -96,6 +96,7 @@ A preset sets each look field, and the ones it leaves out take the defaults belo
 | `Accessories` | `true` | Hats, hair and every worn item get the chams | Off for a cleaner silhouette |
 | `Tools` | `true` | Held tools get the chams | Off to keep the weapon readable |
 | `Outline` | off | `{ Enabled, Color, Transparency }`: a thin line around the silhouette, from a no-fill Highlight on the real character (about 1 px shows outside the body) | On for a defined, sticker-like look; black on light patterns, a tint of the color on dark ones |
+| `TimeScale` | 1 | Animation speed of every look, in real time otherwise | 0.25 for a slow-motion recording, 0 to freeze for a screenshot |
 | `PatternMinHeight` | 90 | Box height in pixels under which the pattern switches to coarser tiles (1.5×, 2×, 3×) | Raise it if far targets shimmer |
 | `FlatBelow` | 0 | Box height in pixels under which the target shows flat colors; 0 = never | 16 to 24 if tiny targets shimmer |
 

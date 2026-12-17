@@ -80,6 +80,7 @@ local ViewportChams = {
 		-- a thin line around the silhouette: a Highlight on the real character with no fill, drawn
 		-- under the viewport, so only its rim outside the body shows (about 1 px)
 		Outline = { Enabled = false, Color = Color3_fromRGB(0, 0, 0), Transparency = 0 },
+		TimeScale = 1, -- animation speed of every look: 0.25 is slow motion (recordings), 0 freezes it
 		AnimationRate = 60, -- pattern and flow updates per second (30 halves the writes)
 	},
 }
@@ -950,7 +951,8 @@ local function rank(kit, now)
 	end
 end
 
-local slowClock, animClock = 0, 0
+local slowClock, animClock, animRealClock = 0, 0, 0
+local animTime, lastReal = 0, os_clock()
 local frameCounter = 0
 local headStarted = false
 function ViewportChams.Frame(kit)
@@ -968,9 +970,13 @@ function ViewportChams.Frame(kit)
 		headStarted = true
 		buildClassicHead()
 	end
-	local now = os_clock()
-	if now - slowClock >= 1 / kit.Settings.SlowRate then
-		slowClock = now
+	-- animation time: real time times TimeScale (slow motion for previews and recordings)
+	local real = os_clock()
+	animTime += math_min(real - lastReal, 0.1) * s.TimeScale
+	lastReal = real
+	local now = animTime
+	if real - slowClock >= 1 / kit.Settings.SlowRate then
+		slowClock = real
 		rank(kit, now)
 	end
 
@@ -983,10 +989,10 @@ function ViewportChams.Frame(kit)
 	end
 
 	-- animation at AnimationRate: the pattern image scrolls, layer 2 offsets and flow colors move
-	local animate = now - animClock >= 1 / s.AnimationRate
+	local animate = real - animRealClock >= 1 / s.AnimationRate -- the update rate stays in real time
 	local animDt = now - animClock
 	if animate then
-		animClock = now
+		animClock, animRealClock = now, real
 		for name, look in activePatterns do -- every pattern in use, at its look's speed
 			local pixelsPerStud = PATTERN_SIZE / look.TextureStuds
 			scrollPattern(name, look.TextureSpeed.X * pixelsPerStud * animDt, look.TextureSpeed.Y * pixelsPerStud * animDt)
