@@ -1,6 +1,6 @@
 ---
 name: roblox-esp-themes
-description: Visual themes for a Roblox / Luau ESP. Ten ready presets (clean, minimal, classic, high contrast, colorblind-safe, pastel, night, daylight, team colors, retro) as partial settings tables applied with ESP.Configure, how to write a new theme that stays readable, which keys a theme may and may not touch, switching themes live without rebuilding, theme pickers in a UI, per-map auto themes, and custom user themes saved to file. Use when the user wants ESP themes, presets, color schemes, a theme dropdown, a look for a specific game or map, or a colorblind or high-contrast mode. Also for French requests like « thèmes ESP », « couleurs de l'ESP », « mode daltonien ».
+description: Visual themes for a Roblox / Luau ESP. Covers ten presets (clean, minimal, classic, high contrast, colorblind-safe, pastel, night, daylight, team colors, retro) applied as partial settings with ESP.Configure, how to write a new theme that stays readable, which keys a theme may touch, live switching without a rebuild, theme pickers, per-map themes and user themes saved to file. Use when the user wants ESP themes, presets, color schemes, a theme dropdown, a look for a specific game or map, or a colorblind or high-contrast mode.
 ---
 
 # Roblox ESP Themes
@@ -15,7 +15,7 @@ Otherwise, start on the request.
 
 ## What a Theme Is
 
-A theme is a **partial settings table** that changes how the ESP looks, applied with `ESP.Configure(theme)` (roblox-esp-architecture). It names only the keys it changes; everything else keeps the player's value.
+A theme is a **partial settings table** that changes how the ESP looks, applied with `ESP.Configure(theme)` (roblox-esp-architecture). It names only the keys it changes, and the rest keeps the player's values.
 
 The ten presets are in [references/themes.lua](references/themes.lua):
 
@@ -34,11 +34,11 @@ The ten presets are in [references/themes.lua](references/themes.lua):
 
 ## Hard Rules
 
-1. **A theme changes looks, never behavior.** Colors, fonts, sizes, box style, thickness, transparency, fades. Never `Enabled` flags of features, `TeamCheck`, `MaxDistance`, `VisibleCheck.Enabled`, keybinds or anything that changes what the player sees *through* walls. Switching theme must never turn a feature on or off. (`UseTeamColor` is allowed: it only changes a color.)
-2. **Every theme passes the readability tests** of roblox-esp-unslop: outlined text 12 px or more, the box visible on bright and dark maps, health readable at a glance.
+1. **A theme changes looks, never behavior.** It may set colors, fonts, sizes, box style, thickness, transparency and fades. It never sets the `Enabled` flags of features, `TeamCheck`, `MaxDistance`, `VisibleCheck.Enabled`, keybinds, or anything that changes what the player sees *through* walls. Switching theme never turns a feature on or off. `UseTeamColor` is allowed because it only changes a color.
+2. **Each theme passes the readability tests** of roblox-esp-unslop. Text is outlined and 12 px or more, the box stays visible on bright and dark maps, and health reads at a glance.
 3. **One accent per theme.** State colors (visible, hidden, health) are not accents.
-4. **Health must read without color** too: the bar's height carries the value; color only reinforces it.
-5. **Applying a theme costs nothing per frame.** It writes settings; the slow tick picks them up through the compare cache within 100 ms. No rebuild, no recreation of drawings.
+4. **Health reads without color too.** The bar's height carries the value, and color only reinforces it.
+5. **Applying a theme costs nothing per frame.** It writes settings, and the slow tick picks them up through the compare cache within 100 ms. Nothing is rebuilt and no drawing is recreated.
 
 ## Applying
 
@@ -70,11 +70,11 @@ Themes.MyGame = {
 Checklist for a new theme:
 
 - [ ] Only look keys.
-- [ ] Box color has contrast against the game's most common background (test on the brightest and darkest spots of the map).
+- [ ] The box color contrasts with the game's most common background. Check it on the brightest and darkest spots of the map.
 - [ ] Box outline on unless the box is dark.
-- [ ] Text 12 to 15 px, outlined, secondary text dimmer than names.
-- [ ] Health colors distinguishable for red-green color blindness, or the `ColorblindSafe` variant offered.
-- [ ] Chams fill transparency 0.5 or more (the player must stay visible inside).
+- [ ] Text 12 to 15 px, outlined, with secondary text dimmer than names.
+- [ ] Health colors distinguishable with red-green color blindness, or the `ColorblindSafe` variant offered.
+- [ ] Chams fill transparency 0.5 or more, so the player stays visible inside.
 - [ ] One accent.
 
 ## Key Reference
@@ -93,7 +93,7 @@ Keys a theme may set, from the reference ESP's settings:
 | `Fade` | `Duration`, `DistanceStart`, `MinOpacity` |
 | root | `UseTeamColor` |
 
-`Box.Fill.Enabled` is a look (a background behind the box), so a theme may set it; `Box.Enabled` is a feature, so it may not.
+`Box.Fill.Enabled` is a look (a background behind the box), so a theme may set it. `Box.Enabled` is a feature, so it may not.
 
 ## Theme Picker in a UI
 
@@ -106,13 +106,13 @@ Section:CreateDropdown({
 })
 ```
 
-- Show the theme names as they are; no emoji, no "(BEST)".
-- After a theme is applied, the individual color pickers must show the new values: re-read `ESP.Settings` into the pickers, or the next picker change writes the old color back.
+- Show the theme names as they are, with no emoji and no "(BEST)".
+- After a theme is applied, the color pickers must show the new values. Re-read `ESP.Settings` into the pickers, or the next picker change writes the old color back.
 - A "Custom" entry appears when the player edits a color after picking a theme.
 
 ## Custom Themes Saved to File
 
-Only looks are saved, as plain numbers (Color3 is not JSON):
+Only looks are saved, as plain numbers, since Color3 is not JSON:
 
 ```lua
 local LOOK_GROUPS = { "Box", "HealthBar", "Name", "Distance", "Weapon", "Tracer", "Chams", "VisibleCheck", "Text", "Fade" }
@@ -128,12 +128,12 @@ local name = byPlace[game.PlaceId]
 if name then setTheme(name) end
 ```
 
-For maps with a day and night cycle, check `Lighting.ClockTime` on a slow timer (every 10 seconds, not per frame) and switch between `Daylight` and `Night` with hysteresis (switch at 7 and 18, not at one threshold, so it never flips back and forth).
+For maps with a day and night cycle, check `Lighting.ClockTime` on a slow timer (every 10 seconds, not per frame) and switch between `Daylight` and `Night` with hysteresis. Switch at 7 and 18 rather than at one threshold, so it never flips back and forth.
 
 ## Theme Slop to Avoid
 
 - Rainbow or cycling "themes". A theme is a fixed palette.
-- "Neon" themes with glow on every element.
+- "Neon" themes with glow on each element.
 - Saturated pure colors (`255, 0, 255`) for boxes.
-- Themes that differ only by accent: offer one theme with an accent color picker instead.
-- More than ~10 themes: each must have a reason to exist (a map type, a need, a style).
+- Themes that differ only by accent. Offer one theme with an accent color picker instead.
+- More than about 10 themes. Each needs a reason to exist (a map type, a need, a style).

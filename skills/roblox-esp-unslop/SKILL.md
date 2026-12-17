@@ -1,6 +1,6 @@
 ---
 name: roblox-esp-unslop
-description: Make a Roblox / Luau ESP look designed instead of generated. Readable text with outlines at the right size, one accent color plus state colors, thin clean boxes, health colors people read instantly, a calm text stack, distance fade instead of popping, sensible defaults, no rainbow, no glow everywhere, no emoji, no clutter at range. Use when an ESP looks cheap, noisy, hard to read, AI-made, or when choosing default colors, fonts, sizes and which elements are on by default. Also for French requests like « ESP moche », « rends l'ESP propre et lisible ».
+description: Make a Roblox / Luau ESP look designed instead of generated. Readable outlined text at the right size, one accent plus state colors, thin boxes, health colors read at a glance, a calm text stack, distance fade instead of popping, sensible defaults, no rainbow, glow, emoji or clutter at range. Use when an ESP looks cheap, noisy, hard to read or AI-made, or when choosing default colors, fonts, sizes and which elements start on.
 ---
 
 # Roblox ESP Unslop
@@ -15,7 +15,7 @@ Otherwise, start on the request.
 
 ## The Goal
 
-An ESP is read in a fraction of a second, mid-fight, over any background. Every pixel competes with the game. The best ESP shows the least that answers "where, how far, how hurt, what weapon" and nothing else.
+An ESP is read in a fraction of a second, mid-fight, over any background, and each pixel of it competes with the game. A good ESP shows the least that answers where the target is, how far, how hurt and with what weapon, and nothing else.
 
 ## Vocabulary
 
@@ -23,7 +23,7 @@ Use the words ESP designers use ([references/glossary.md](references/glossary.md
 
 ## Visual Hierarchy
 
-The eye should read, in order: the **box** (where), the **name** (who), the **health bar** (how hurt), then **secondary text** (distance, weapon, flags). Each step is quieter than the one before: the name is brighter and larger than the distance, the distance brighter than flags. Chams and snaplines sit outside this order: they are emphasis, off by default.
+The eye should read the **box** first (where), then the name (who), then the health bar (how hurt), then the secondary text (distance, weapon, flags). Each step is quieter than the one before it. The name is brighter and larger than the distance, and the distance brighter than the flags. Chams and snaplines sit outside this order. They are emphasis, and off by default.
 
 ## Signs of a Slop ESP
 
@@ -58,35 +58,35 @@ The eye should read, in order: the **box** (where), the **name** (who), the **he
 | Secondary text (distance, weapon) | `190, 190, 190` |
 | Outline | `0, 0, 0` |
 
-One accent. State colors (visible, friend, team) replace the neutral color; they never add a second outline or a glow.
+Use one accent. State colors (visible, friend, team) replace the neutral color. They never add a second outline or a glow.
 
 ## Contrast
 
-`Color3` has `GetLuminance()`, `GetContrastRatio(other)` (1 to 21) and `GetContrastingColor(...)` (docs). Use them to validate a theme: the name color against black (the text outline) and against a mid-grey scene should stay readable; use `GetContrastingColor` for text drawn over a colored fill or a health bar.
+`Color3` has `GetLuminance()`, `GetContrastRatio(other)` (1 to 21) and `GetContrastingColor(...)`, all documented. Use them to validate a theme. The name color should stay readable against black (the text outline) and against a mid-grey scene. Use `GetContrastingColor` for text drawn over a colored fill or a health bar.
 
 ## Typography
 
-- One font. Drawing: `Plex` (2) reads best small. GUI: a clean sans or one pixel font.
-- Name 13 px, secondary text 12 to 13 px. Never `TextScaled`.
-- Names: the display name by default, the username as an option.
-- Distance: `120 studs` or `34m`, no brackets, no decimals.
-- Weapon: the tool name as the game shows it; `none` is not shown at all.
-- Lowercase as an option, not a default; never all caps.
+- One font. With Drawing, `Plex` (2) reads best at small sizes. With GUI, a plain sans or one pixel font.
+- Name at 13 px, secondary text at 12 to 13 px. Never `TextScaled`.
+- Show the display name by default, the username as an option.
+- Distance as `120 studs` or `34m`, without brackets or decimals.
+- The weapon is the tool name as the game shows it. When there is none, show nothing.
+- Lowercase is an option, not a default. Never all caps.
 
 ## Layout
 
-- Name centered above the box, 2 px gap.
-- Health bar 3 px left of the box, same height, black background 1 px larger.
-- Distance, then weapon, centered below the box, one line each, no gaps for empty lines.
-- Flags right of the box, top aligned, one per line, small and secondary colored.
+- The name sits centered above the box, with a 2 px gap.
+- The health bar sits 3 px left of the box, at the same height, on a black background 1 px larger.
+- Distance, then weapon, centered below the box, one line each, with no gap left for an empty line.
+- Flags go right of the box, top aligned, one per line, small and in the secondary color.
 - Nothing overlaps the box itself except the fill.
 
 ## Range and Density
 
-- Fade over the last 20 to 30 % of `MaxDistance`; minimum opacity 0.15, never pop.
-- Far targets (past ~60 % of the range): hide secondary text, keep box and name.
-- Skeleton, flags and look lines only within a short range.
-- Big servers: tracers and arrows limited to the nearest few.
+- Fade over the last 20 to 30 % of `MaxDistance`, down to a minimum opacity of 0.15. Never pop.
+- Past about 60 % of the range, hide secondary text and keep the box and name.
+- Skeleton, flags and look lines show only within a short range.
+- In big servers, limit tracers and arrows to the nearest few.
 
 ## Defaults That Ship
 
@@ -104,22 +104,24 @@ Chams = { Enabled = false }    -- strong effect, the player opts in
 ## UI Labels for ESP Settings
 
 - Name the feature, not the order: "Boxes", "Box style", "Health bar", not "Enable boxes".
-- Group: Players (box, health, name, distance, weapon), Visuals (chams, tracers, skeleton), Filters (team check, max distance, visible check), Colors.
+- Group them as Players (box, health, name, distance, weapon), Visuals (chams, tracers, skeleton), Filters (team check, max distance, visible check) and Colors.
 - Sentence case. No `[NEW]`, no `OP`, no emoji in section titles.
 
 ## Five Tests
 
-1. **Screenshot test**: on a bright map and a dark map, can you read every name at 100 studs?
-2. **Crowd test**: 20 players on screen, can you still see the players behind the boxes?
-3. **Glance test**: in half a second, can you tell who is hurt and who is close?
-4. **Calm test**: standing still, does anything move or change color by itself? It should not.
-5. **Defaults test**: a new user runs it with no settings changed. Does it look finished?
+| Test | Question |
+| --- | --- |
+| Screenshot | On a bright map and a dark map, can you read each name at 100 studs? |
+| Crowd | With 20 players on screen, can you still see the players behind the boxes? |
+| Glance | In half a second, can you tell who is hurt and who is close? |
+| Calm | Standing still, does anything move or change color by itself? It should not |
+| Defaults | A new user runs it with no settings changed. Does it look finished? |
 
 ## Checklist
 
-- [ ] One font, outline on every text, 12 to 14 px.
-- [ ] One accent; color only means state.
-- [ ] 1 px boxes with 1 px outline; no glow by default; fill off or faint.
-- [ ] Text stack one item per line, empty lines skipped, no brackets or separators.
-- [ ] Fade near max distance; density reduced at range.
-- [ ] Defaults: box, health, name, distance, weapon on; the rest opt-in.
+- [ ] One font, an outline on all text, 12 to 14 px
+- [ ] One accent; color only means state
+- [ ] 1 px boxes with a 1 px outline; no glow by default; fill off or faint
+- [ ] Text stack one item per line, empty lines skipped, no brackets or separators
+- [ ] Fade near max distance; density reduced at range
+- [ ] Defaults: box, health, name, distance, weapon on; the rest opt-in

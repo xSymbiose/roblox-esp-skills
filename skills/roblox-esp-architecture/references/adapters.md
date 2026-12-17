@@ -1,8 +1,8 @@
 # Adapter Examples
 
-Ready Adapter overrides for the common ways games build characters, for the reference ESP. Each replaces only what differs. Before using one, look at the game (an explorer, a decompiler, or a few `get-data-by-code`-style probes) and replace every name in quotes with the real one: never guess an instance path, attribute or folder name.
+Adapter overrides for the common ways games build characters, written for the reference ESP. Each one replaces only what differs. Before using one, look at the game (an explorer, a decompiler, or a few `get-data-by-code`-style probes) and replace every name in quotes with the real one. Never guess an instance path, attribute or folder name.
 
-All of them run on bind or on the slow tick, never per frame, never yield, and return `nil` instead of erroring.
+All of them run on bind or on the slow tick, never per frame. They never yield, and they return `nil` instead of erroring.
 
 ## Characters in a folder
 
@@ -21,7 +21,7 @@ end
 
 ## Health in an attribute or a value
 
-No Humanoid health, or a Humanoid that the game keeps at full while the real health lives elsewhere.
+The character has no Humanoid health, or the game keeps the Humanoid at full while the real health lives elsewhere.
 
 ```lua
 ESP.Adapter.GetHealth = function(target)
@@ -40,7 +40,7 @@ end
 
 ## Teams the game manages itself
 
-Teams as an attribute on the player or the character, not Roblox `Team` objects.
+Teams are an attribute on the player or the character, not Roblox `Team` objects.
 
 ```lua
 ESP.Adapter.IsEnemy = function(target)
@@ -63,7 +63,7 @@ ESP.Adapter.GetParts = function(character)
 end
 ```
 
-Without a Humanoid, the feet offset falls back to half the root's height; set the box ratio for the rig's shape (`Settings.Box.WidthRatio`).
+Without a Humanoid, the feet offset falls back to half the root's height. Set the box ratio for the rig's shape (`Settings.Box.WidthRatio`).
 
 ## Weapons held elsewhere
 
@@ -104,12 +104,12 @@ ESP.Adapter.IsEnemy = function(target)
 end
 ```
 
-Downed players stay active; show the state as a flag (flags extension) with the Adapter reading the game's attribute.
+Downed players stay active. Show the state as a flag (flags extension), with the Adapter reading the game's attribute.
 
 ## Checklist for a new Adapter
 
-- [ ] Every name verified in the game, none guessed.
-- [ ] Runs on bind or the slow tick only; no yield; no web call.
+- [ ] Every name checked in the game, none guessed.
+- [ ] Runs on bind or the slow tick only, with no yield and no web call.
 - [ ] Returns `nil` (or a safe default) when something is missing.
 - [ ] Re-finds cached folders if they were replaced (`not folder.Parent`).
-- [ ] Tested through respawn, death, team change, leave and rejoin.
+- [ ] Tried through respawn, death, team change, leave and rejoin.

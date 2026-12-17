@@ -1,6 +1,6 @@
 ---
 name: roblox-esp-audit
-description: Measure and optimize a Roblox / Luau executor ESP that already exists. Run the included esp-bench harness (bracket timing of the render step, frame time with the ESP on and off, local dummy rigs to simulate a full server), read the MicroProfiler, name the cause of each cost, fix it with the rule that applies, measure again, and write a before and after report. Use when an ESP drops FPS, stutters, gets slower over time, or before shipping an ESP, and whenever someone claims an ESP change is faster.
+description: Measure and optimize an existing Roblox / Luau executor ESP. Covers the included esp-bench harness (render-step bracket timing, frame time with the ESP on and off, local dummy rigs to simulate a full server), reading the MicroProfiler, naming the cause of each cost, fixing it with the matching rule, and a before and after report. Use when an ESP drops FPS, stutters or gets slower over time, before shipping an ESP, and whenever someone claims an ESP change is faster.
 ---
 
 # Roblox ESP Audit
@@ -19,25 +19,25 @@ No claim without a number. Measure, name the cause, fix one cause at a time, mea
 
 ## The Steps
 
-1. **Lint first** (roblox-esp-review): `node skills/roblox-esp-review/scripts/esp-lint.mjs <esp files>`. Errors there are the first suspects.
-2. **Baseline.** Load the ESP, then run [scripts/esp-bench.lua](scripts/esp-bench.lua) with the same settings every time:
-   - a real full server if you have one, else `Dummies = 30` (local rigs around you, removed at the end),
-   - every element on (worst case), then the defaults,
-   - stand still for one run, turn the camera continuously for another (standing still shows the compare cache; turning shows the real per-frame cost).
+1. **Lint first** (roblox-esp-review) with `node skills/roblox-esp-review/scripts/esp-lint.mjs <esp files>`. Its errors are the first suspects.
+2. **Baseline.** Load the ESP, then run [scripts/esp-bench.lua](scripts/esp-bench.lua) with the same settings each time.
+   - Use a full server if you have one, otherwise `Dummies = 30` (local rigs around you, removed at the end).
+   - Run with all elements on (the worst case), then with the defaults.
+   - Stand still for one run and turn the camera continuously for another. Standing still shows the compare cache at work, and turning shows the real per-frame cost.
 3. **Read the report.** `esp bracket` is the ESP's own time per frame when it binds at `Camera.Value + 1`. `cost on frame avg` is the difference with the ESP off. Spikes count frames over 20 ms.
-4. **Find where it goes.** MicroProfiler (`Ctrl+F6`), pause on a slow frame, look under `RenderStep` / the bound name, or add temporary `debug.profilebegin("esp:box")` / `debug.profileend()` around each element.
-5. **Name the cause** with the table below, fix it with the rule from roblox-esp-performance.
+4. **Find where it goes.** Open the MicroProfiler (`Ctrl+F6`), pause on a slow frame and look under `RenderStep` / the bound name, or add temporary `debug.profilebegin("esp:box")` / `debug.profileend()` around each element.
+5. **Name the cause** with the table below, and fix it with the rule from roblox-esp-performance.
 6. **Measure again** with the same settings. Keep the fix only if the number moved.
-7. **Time test.** Run for 10 minutes with players joining and leaving (or dummies added and removed), re-execute 5 times, bench again. The cost must be the same as the first run.
+7. **Time test.** Run for 10 minutes with players joining and leaving (or dummies added and removed), re-execute 5 times, and bench again. The cost must match the first run.
 8. **Report.**
 
 ## Measuring One Feature
 
-The bench gives the total. To find which feature costs, toggle one at a time and measure again, as in [optimization-log.md](../roblox-esp-performance/references/optimization-log.md) ("How to Measure"): the render-step bracket for the ESP's Lua, the `Heartbeat` frame time for what the engine renders (viewports, highlights), with the number of targets on screen noted at each sample.
+The bench gives the total. To find which feature costs, toggle one at a time and measure again, as in [optimization-log.md](../roblox-esp-performance/references/optimization-log.md) ("How to Measure"). The render-step bracket covers the ESP's Lua, and the `Heartbeat` frame time covers what the engine renders (viewports, highlights). Note the number of targets on screen at each sample.
 
 ## Running the Bench
 
-Paste the file in the executor after the ESP, edit `Config` at the top:
+Paste the file in the executor after the ESP and edit `Config` at the top:
 
 ```lua
 local Config = {
@@ -48,7 +48,7 @@ local Config = {
 }
 ```
 
-Example output shape:
+The output looks like this:
 
 ```
 esp-bench
@@ -60,7 +60,7 @@ cost on frame avg: +x.xx ms
 targets: 12 players, 30 dummies
 ```
 
-An ESP that uses `RenderStepped:Connect` is not inside the bracket: read the on / off difference instead, then move it to `BindToRenderStep` (roblox-esp-performance rule 2).
+An ESP that uses `RenderStepped:Connect` is not inside the bracket. Read the on / off difference instead, then move it to `BindToRenderStep` (roblox-esp-performance rule 2).
 
 ## Cause Table
 
@@ -76,11 +76,11 @@ An ESP that uses `RenderStepped:Connect` is not inside the bracket: read the on 
 
 ## Bars to Hold
 
-- Full server or 30 dummies, every element on: ESP bracket average **under ~1 ms**, no ESP-caused spikes.
-- Standing still: bracket close to the cost of the loop itself (compare cache doing its job).
-- After 10 minutes and 5 re-executes: within noise of the first run.
+- With a full server or 30 dummies and all elements on, the ESP bracket averages **under about 1 ms**, with no spikes caused by the ESP.
+- Standing still, the bracket is close to the cost of the loop itself, which means the compare cache works.
+- After 10 minutes and 5 re-executes, the numbers are within noise of the first run.
 
-These are targets to hold, not results: write down your own numbers.
+These are targets, not results. Write down your own numbers.
 
 ## The Report
 
@@ -103,8 +103,8 @@ Not measured: <what was only read>.
 
 ## Checklist
 
-- [ ] Lint run and its errors fixed or explained.
+- [ ] Lint run, and its errors fixed or explained.
 - [ ] Baseline measured with fixed settings, standing and turning.
 - [ ] Each cause named and fixed one at a time, measured after each.
-- [ ] Time test: flat after 10 minutes and 5 re-executes.
+- [ ] Time test flat after 10 minutes and 5 re-executes.
 - [ ] Report written with real numbers and what was not measured.

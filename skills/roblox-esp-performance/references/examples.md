@@ -1,6 +1,6 @@
 # Before and After
 
-Short cases of the mistakes these skills exist for, each with the fix. Written for these skills, not copied from any ESP. Every "before" is flagged by `esp-lint.mjs`.
+Short cases of the mistakes these skills are for, each with its fix. The code is written for these skills, not copied from any ESP. `esp-lint.mjs` flags each "before".
 
 ## 1. One loop per player
 
@@ -20,7 +20,7 @@ end
 Players.PlayerAdded:Connect(esp)
 ```
 
-N connections, a lookup per player per frame, never disconnected when the player leaves, mirrored when behind the camera, subpixel positions.
+This makes N connections and a lookup per player per frame. Nothing is disconnected when the player leaves, the label is drawn mirrored when the target is behind the camera, and positions are subpixel.
 
 After:
 
@@ -54,7 +54,7 @@ for _, part in character:GetDescendants() do
 end
 ```
 
-After: on bind, cache the root, the head and the extents (`character:GetBoundingBox()` relative to the root); per frame, project the head top and the feet (two projections), or the 8 corners of the cached box.
+After: on bind, cache the root, the head and the extents (`character:GetBoundingBox()` relative to the root). Per frame, project the head top and the feet (two projections), or the 8 corners of the cached box.
 
 ## 3. Style rebuilt every frame
 
@@ -66,7 +66,7 @@ label.Parent = holder
 label.TextColor3 = settings.TextColor
 ```
 
-After: build the sequence when `ColorA` or `ColorB` changes (compare with the last built pair on the slow tick), parent once at creation, write colors through the compare cache. The docs warn that setting `UIGradient.Color` rebuilds the sequence.
+After: build the sequence when `ColorA` or `ColorB` changes, by comparing with the last built pair on the slow tick. Parent once at creation and write colors through the compare cache. The docs warn that setting `UIGradient.Color` rebuilds the sequence.
 
 ## 4. A web call in the loop
 
@@ -99,9 +99,9 @@ Players.PlayerAdded:Connect(function(player)
 end)
 ```
 
-A thread parked per joining player, forever if they leave first; nothing after the first respawn.
+This parks a thread per joining player, forever if they leave first, and nothing happens after the first respawn.
 
-After: add the record at once; the slow tick resolves `Adapter.GetCharacter(player)` and its parts with `FindFirstChild`, rebinds when the character changes or the root's `Parent` is nil (respawn, streaming).
+After: add the record at once. The slow tick resolves `Adapter.GetCharacter(player)` and its parts with `FindFirstChild`, and rebinds when the character changes or the root's `Parent` is nil (respawn, streaming).
 
 ## 6. Chams that vanish
 
@@ -112,7 +112,7 @@ local hl = Instance.new("Highlight")
 hl.Parent = character          -- destroyed with the character at respawn
 ```
 
-After: one Highlight per target in your own folder, `Adornee = character`, updated on rebind, capped and ranked nearest first, destroyed when the target is removed (disabled highlights still use one of the 255 slots).
+After: one Highlight per target in your own folder, with `Adornee = character`, updated on rebind, capped and ranked nearest first, and destroyed when the target is removed. Disabled highlights still use one of the 255 slots.
 
 ## 7. The box that breathes
 
@@ -123,7 +123,7 @@ local x = math.floor(cx - w / 2)
 local w = math.floor(w)
 ```
 
-The right edge flips by a pixel as the target moves; the name is half a pixel off center.
+The right edge flips by a pixel as the target moves, and the name sits half a pixel off center.
 
 After:
 
@@ -137,7 +137,7 @@ local x, w = cx - halfW, halfW * 2               -- symmetric, even width, text 
 
 ## 8. No way out
 
-Before: a script that connects, draws, and has no unload. A second execute doubles everything.
+Before: a script that connects and draws but has no unload. A second execute doubles everything.
 
 After:
 
@@ -154,6 +154,6 @@ end }
 
 ## 9. Rainbow everything
 
-Before: hue cycling on every box, glow on every element, every element on by default.
+Before: hue cycling on all boxes, glow on all elements, and all elements on by default.
 
-After: neutral boxes, one accent for chams, state colors only (visible, friend, health), box, health, name, distance and weapon on, the rest opt-in (roblox-esp-unslop).
+After: neutral boxes, one accent for chams, and color only for state (visible, friend, health). Box, health, name, distance and weapon are on by default and the rest is opt-in (roblox-esp-unslop).

@@ -1,6 +1,6 @@
 ---
 name: roblox-esp-architecture
-description: The structure of a clean, complete Roblox / Luau executor ESP, with a full reference implementation to start from. Settings table read live, target registry (array plus map), one record per target with its visuals created once, an Adapter for game-specific characters, health, weapons and teams, a fast pass and a slow tick, bind and rebind on respawn without yields, one unload that a re-execute calls first, and a small public API for a UI. Use when the user asks to write an ESP from scratch, rewrite or clean up an existing one, port an ESP to another game, add NPC or item ESP, or connect an ESP to a UI library. For the per-frame rules use roblox-esp-performance; for each visual element use roblox-esp-elements. Also for French requests like « fais-moi un ESP », « crée un ESP propre », « ESP pour NPC », « réécris mon ESP ».
+description: The structure of a Roblox / Luau executor ESP, with a reference implementation to start from. Covers the settings table read live, the target registry (array plus map), one record per target with its visuals created once, the Adapter for game-specific characters, health, weapons and teams, the fast pass and the slow tick, rebinding on respawn without yields, the unload a re-execute calls first, and the small public API a UI uses. Use when writing an ESP from scratch, rewriting an existing one, porting an ESP to another game, adding NPC or item ESP, or connecting an ESP to a UI library. The per-frame rules live in roblox-esp-performance and each visual element in roblox-esp-elements.
 ---
 
 # Roblox ESP Architecture
@@ -15,9 +15,9 @@ Otherwise, start on the request.
 
 ## Start From the Template
 
-[references/esp-template.lua](references/esp-template.lua) is a complete ESP that follows every rule of these skills: box (full or corner, outline, fill), health bar, name, distance, weapon, tracer, chams capped and ranked nearest first, visible check, team check, NPC targets, live settings, full unload. It lints clean with `esp-lint.mjs`.
+[references/esp-template.lua](references/esp-template.lua) is a complete ESP that follows the rules of these skills. It has a box (full or corner, outline, fill), health bar, name, distance, weapon, tracer, chams capped and ranked nearest first, a visible check, a team check, NPC targets, live settings and an unload that removes everything. It passes `esp-lint.mjs` with no warnings.
 
-When writing a new ESP, start from it: keep its structure and its loop, change the Adapter for the game, add or remove elements. Do not rewrite the core from memory, and do not regress it to per-player connections or per-frame lookups.
+A new ESP starts from it. Keep its structure and its loop, change the Adapter for the game, add or remove elements. Do not rewrite the core from memory, and do not regress it to per-player connections or per-frame lookups.
 
 ## The Shape
 
@@ -39,18 +39,18 @@ unload()      unbind, disconnect, remove every drawing and instance, clear the g
 | --- | --- |
 | Script start | Call the previous run's `getgenv().ESP.Unload()` if any, then build. |
 | Player in server / `PlayerAdded` | Create the record and its visuals at once, hidden. No yield, no waiting for a character. |
-| Slow tick | `Adapter.GetCharacter(player)`; if it changed, or the root is missing or gone, rebind. |
-| Bind | `Adapter.GetParts(character)` once: root, head, humanoid; cache offsets; set highlight `Adornee`. |
+| Slow tick | `Adapter.GetCharacter(player)`. If it changed, or the root is missing or gone, rebind. |
+| Bind | `Adapter.GetParts(character)` once for the root, head and humanoid. Cache offsets and set the highlight `Adornee`. |
 | Respawn | The slow tick sees a new character and rebinds. Same visuals, same highlight. |
-| Death | With `Fade.OnDeath`: the record fades out over `Fade.Duration`, then `Active = false`. Without it: `Active = false` at once (unless `ShowDead`). |
-| Respawn or revive mid-fade | The fade is cancelled, opacity back to 1. |
-| Near max distance | `Fade.OnDistance`: opacity falls toward `MinOpacity` instead of popping. |
-| `PlayerRemoving` | `leave(t)`: with `Fade.OnLeave` and the target on screen, fades at its last position, then removed; otherwise removed at once: every drawing `:Remove()`d, highlight destroyed, record out of both tables. |
+| Death | With `Fade.OnDeath`, the record fades out over `Fade.Duration`, then `Active = false`. Without it, `Active = false` at once (unless `ShowDead`). |
+| Respawn or revive mid-fade | The fade is cancelled and opacity goes back to 1. |
+| Near max distance | With `Fade.OnDistance`, opacity falls toward `MinOpacity` instead of popping. |
+| `PlayerRemoving` | `leave(t)`. With `Fade.OnLeave` and the target on screen, it fades at its last position, then is removed. Otherwise it is removed at once. Every drawing is `:Remove()`d, the highlight destroyed and the record taken out of both tables. |
 | NPC model removed | The slow tick sees `Parent == nil` and calls `leave(t)`, same as a player. |
 | `CurrentCamera` changed | The camera upvalue is replaced. |
 | Unload | Unbind the render step, disconnect everything, remove every record, destroy the folder, clear the global. |
 
-Why the slow tick rebinds instead of `CharacterAdded`: it covers respawns, games that replace characters without firing `CharacterAdded`, custom characters in another folder, and parts that load late, with no yield and no per-character connection to clean. The cost is at most one slow tick (100 ms) of delay after a respawn. If a game needs instant rebinding, also connect `CharacterAdded` to the same `bind` and track the connection.
+The slow tick rebinds instead of `CharacterAdded` because it covers respawns, games that replace characters without firing `CharacterAdded`, custom characters in another folder and parts that load late, with no yield and no per-character connection to clean. The cost is at most one slow tick (100 ms) of delay after a respawn. If a game needs instant rebinding, also connect `CharacterAdded` to the same `bind` and track the connection.
 
 ## The Adapter
 
@@ -85,7 +85,7 @@ function Adapter.IsEnemy(target)           -- per slow tick
 end
 ```
 
-Porting to a game is overriding these from outside, after the ESP loads:
+Porting to a game means overriding these from outside, after the ESP loads:
 
 ```lua
 local ESP = getgenv().ESP
@@ -100,15 +100,15 @@ ESP.Adapter.GetHealth = function(target)
 end
 ```
 
-Rules for adapters: they run on bind or on the slow tick, never per frame; they never yield; they return `nil` instead of erroring when something is missing; they never call the web (cache friend and group checks in a table keyed by `UserId`, filled once in a background thread).
+Adapters run on bind or on the slow tick, never per frame. They never yield, and they return `nil` instead of erroring when something is missing. They never call the web either. Friend and group checks are cached in a table keyed by `UserId`, filled once in a background thread. More examples are in [references/adapters.md](references/adapters.md).
 
 ## Settings
 
-- One nested table, plain values, documented inline. A UI library writes into it directly (`ESP.Settings.Box.Enabled = value`).
-- The loop and the slow tick read it live. Because every write goes through the compare cache, reading settings every tick and writing through `set` costs nothing when nothing changed: no "apply" function, no version counter, no event per setting.
+- One nested table of plain values, documented inline. A UI library writes into it directly (`ESP.Settings.Box.Enabled = value`).
+- The loop and the slow tick read it live. Every write goes through the compare cache, so reading settings every tick and writing through `set` costs nothing when nothing changed. There is no "apply" function, no version counter and no event per setting.
 - Values that need building (`ColorSequence`, `Font`) are built on the slow tick when their inputs differ from the last built inputs, and stored.
-- Ratios, not pixels, for anything that scales with the box (corner arm length, bar width can stay in pixels).
-- Defaults that look designed (roblox-esp-unslop): one accent, readable text size, outlines on.
+- Use ratios, not pixels, for anything that scales with the box, such as the corner arm length. Bar width can stay in pixels.
+- Defaults should look designed (roblox-esp-unslop). One accent, readable text size, outlines on.
 
 ## Configure
 
@@ -120,20 +120,20 @@ ESP.Configure({ Box = { Style = "Corner" }, Fade = { Duration = 0.5 } })
 
 ## Extensions
 
-Elements beyond the core plug in with `ESP.Use(extension)`, without touching the template. Twelve are ready in [references/extensions](references/extensions), all tested in a live server:
+Elements beyond the core plug in with `ESP.Use(extension)`, without touching the template. The ones that ship are in [references/extensions](references/extensions):
 
 | File | Adds | Settings key |
 | --- | --- | --- |
 | [skeleton.lua](references/extensions/skeleton.lua) | R6 / R15 skeleton on joint points (part ends), each point projected once, optional outline | `Skeleton` |
 | [flags.lua](references/extensions/flags.lua) | State words right of the box (moving, in air, seated, or the game's own) | `Flags` |
-| [arrows.lua](references/extensions/arrows.lua) | Off-screen arrows: ring or screen edge, triangle or chevron, outline, distance scale and fade, pulse, labels, categories | `Arrows` |
-| [radar.lua](references/extensions/radar.lua) | Square or round radar, draggable, anchored, grid, north, categories, names, custom markers | `Radar` |
+| [arrows.lua](references/extensions/arrows.lua) | Off-screen arrows on a ring or the screen edge, triangle or chevron, with outline, distance scale and fade, pulse, labels and categories | `Arrows` |
+| [radar.lua](references/extensions/radar.lua) | Square or round radar, draggable and anchored, with grid, north, categories, names and custom markers | `Radar` |
 | [box3d.lua](references/extensions/box3d.lua) | 3D box on the body extents, near-plane clipped, outlined | `Box3D` |
 | [box-adornment.lua](references/extensions/box-adornment.lua) | Engine 3D box (`BoxHandleAdornment`, optional `SelectionBox`) | `BoxAdornment` |
-| [glow.lua](references/extensions/glow.lua) | Box glow: layered Drawing rings or a 9-slice GUI image | `Glow` |
-| [split-chams.lua](references/extensions/split-chams.lua) | Visible parts one color, hidden parts another (Highlight per part) | `SplitChams` |
-| [viewport-chams.lua](references/extensions/viewport-chams.lua) | Designed chams in pure Luau: animated patterns, two-tone, flow, every head exact | `ViewportChams` |
-| [box-image.lua](references/extensions/box-image.lua) | An image inside each box: every player's avatar headshot, or a file, URL or base64 image | `BoxImage` |
+| [glow.lua](references/extensions/glow.lua) | Box glow, as layered Drawing rings or a 9-slice GUI image | `Glow` |
+| [split-chams.lua](references/extensions/split-chams.lua) | Visible parts in one color, hidden parts in another (Highlight per part) | `SplitChams` |
+| [viewport-chams.lua](references/extensions/viewport-chams.lua) | Designed chams in pure Luau with animated patterns, two-tone and flow, exact on any head | `ViewportChams` |
+| [box-image.lua](references/extensions/box-image.lua) | An image inside each box, either each player's avatar headshot or a file, URL or base64 image | `BoxImage` |
 | [chams-themes.lua](references/extensions/chams-themes.lua) | 50 presets for viewport chams, `Presets.With` for variants | (a patch table) |
 
 The core itself has `Box.Mode` (`"Rig"` head to feet, `"Bounds"` body extents), `Box.Style` (`"Full"`, `"Corner"`), and the stroke weights `Box.Thickness` and `Box.OutlineWidth` (roblox-esp-boxes).
@@ -146,24 +146,24 @@ ESP.Settings.Skeleton.Enabled = true
 
 An extension is a table with a `Name`, an optional `SettingsKey` and default `Settings` (merged into `ESP.Settings` once), and optional hooks. `ESP.Use` files each function under its hook name in a prebuilt list, so the core never looks a hook up per target per frame.
 
-**The disabled rule**: when the extension's setting is off, its `Draw`, `OffScreen` and `Frame` hide what they drew once, set a per-target flag (`t.SkeletonOff`, `t.Box3DOff`, `t.GlowOff`, or one module flag in `Frame`), and from then on return before any work. A loaded-but-disabled extension costs nothing per frame (measured: 0.27 ms before the rule, 14 targets).
+When an extension's setting is off, its `Draw`, `OffScreen` and `Frame` hide what they drew once, set a per-target flag (`t.SkeletonOff`, `t.Box3DOff`, `t.GlowOff`, or one module flag in `Frame`), and from then on return before any work. **A loaded but disabled extension costs nothing per frame.** Without this rule, disabled extensions cost 0.27 ms per frame with 14 targets.
 
 | Hook | When | Rule |
 | --- | --- | --- |
-| `Attach(t, kit)` | Once per target (and for targets that exist when `Use` is called) | Create drawings with `kit.NewDrawing(t, class, props, zIndex, offScreen)`: they join the target's list, so hide, fade and remove handle them |
+| `Attach(t, kit)` | Once per target (and for targets that exist when `Use` is called) | Create drawings with `kit.NewDrawing(t, class, props, zIndex, offScreen)`. They join the target's list, so hide, fade and remove handle them |
 | `Bind(t, kit)` | The target got a character | Cache parts here, never per frame |
 | `Refresh(t, kit)` | Slow tick, active targets | Text, style, anything that is not geometry |
-| `Draw(t, frame, kit)` | Per frame, target on screen | Geometry only, through `kit.Set`. `frame` has `X, Y, W, H, CX, Below, Color, Alpha, CamPos, Viewport` (one reused table: read it, never keep it) |
+| `Draw(t, frame, kit)` | Per frame, target on screen | Geometry only, through `kit.Set`. `frame` has `X, Y, W, H, CX, Below, Color, Alpha, CamPos, Viewport` (one reused table, so read it and never keep it) |
 | `OffScreen(t, on, kit)` | Per frame, every target | `on` is true when the target is active and in range but not on screen. Drawings made with `offScreen = true` are left alone by `hide` and driven here |
 | `Frame(kit)` | Once per frame, after every target | Global elements (radar). Throttle yourself if 60 Hz is not needed |
-| `Remove(t, kit)` | The target is going away (left, removed, unload) | Destroy instances you made for it (adornments, GUI): drawings made with `NewDrawing` are removed by the core |
+| `Remove(t, kit)` | The target is going away (left, removed, unload) | Destroy instances you made for it (adornments, GUI). Drawings made with `NewDrawing` are removed by the core |
 | `Unload(kit)` | Unload | Remove what you made with `kit.NewGlobalDrawing`, disconnect your own connections |
 
-`frame` also has `Edge`: the px from the box rect to its outline's outer pixel, to place elements past the outline at any stroke weight.
+`frame` also has `Edge`, the distance in pixels from the box rect to its outline's outer pixel, to place elements past the outline at any stroke weight.
 
-`kit` gives `Settings`, `Targets`, `Set`, `Wrap`, `NewDrawing`, `NewGlobalDrawing`, `Project(position)`, `Camera()`, `Black`, `SetLine(line, outline, x1, y1, x2, y2, color, outlined, extend)`, `StrokeWidths()` (inline, outline, edge, side), `Folder` (the hidden folder for instances), `LocalPlayer`.
+`kit` gives `Settings`, `Targets`, `Set`, `Wrap`, `NewDrawing`, `NewGlobalDrawing`, `Project(position)`, `Camera()`, `Black`, `SetLine(line, outline, x1, y1, x2, y2, color, outlined, extend)`, `StrokeWidths()` (inline, outline, edge, side), `Folder` (the hidden folder for instances) and `LocalPlayer`.
 
-Record fields extensions can read: `Root`, `Head`, `Humanoid`, `Character`, `Player`, `Model`, `Label`, `Active`, `Alive`, `Shown`, `OffScreen`, `Distance`, `Category` (`Enemy`, `Team`, `Friend`, `NPC`), `IsFriend`, `Color`, `Health`, `IsVisible`, `DistanceAlpha`, `FadeAlpha`, `AppliedAlpha`, `Dying`, `Leaving`, `ExtCorners` (8 body-extent corners in the root's space). Set `t.FlatBoxHidden = true` from `Refresh` to hide the core's 2D box (a 3D box does): bars and texts then frame the bounds rect. The rules of roblox-esp-performance apply inside every hook; `esp-lint.mjs` checks extension files like any other.
+Extensions can read these record fields: `Root`, `Head`, `Humanoid`, `Character`, `Player`, `Model`, `Label`, `Active`, `Alive`, `Shown`, `OffScreen`, `Distance`, `Category` (`Enemy`, `Team`, `Friend`, `NPC`), `IsFriend`, `Color`, `Health`, `IsVisible`, `DistanceAlpha`, `FadeAlpha`, `AppliedAlpha`, `Dying`, `Leaving`, and `ExtCorners` (8 body-extent corners in the root's space). Set `t.FlatBoxHidden = true` from `Refresh` to hide the core's 2D box, as a 3D box does. Bars and texts then frame the bounds rect. The rules of roblox-esp-performance apply inside every hook, and `esp-lint.mjs` checks extension files like any other.
 
 ## Connecting a UI
 
@@ -178,13 +178,13 @@ Section:CreateSlider({ Name = "Max distance", Min = 100, Max = 5000, Default = s
 ESP.Unload()
 ```
 
-The UI never touches drawings, never calls internal functions, and never needs a "refresh" call: it writes settings, the next tick picks them up.
+The UI never touches drawings, never calls internal functions, and never needs a "refresh" call. It writes settings and the next tick picks them up.
 
 ## Errors
 
 - The render callback wraps the step in one `pcall` and warns once per distinct error. One broken target must not kill the ESP, and an error must not print 60 times a second.
-- Do not wrap each event in a closure, a table and a coroutine to isolate errors: that allocates per frame. One `pcall` around the step is enough.
-- Adapters that may fail on a game's odd character return `nil`; the record stays inactive until the next tick.
+- Do not wrap each event in a closure, a table and a coroutine to isolate errors. That allocates per frame, and one `pcall` around the step is enough.
+- Adapters that may fail on a game's odd character return `nil`. The record stays inactive until the next tick.
 
 ## Re-execute and Unload
 
@@ -197,11 +197,11 @@ end
 Env.ESP = { Settings = Settings, Adapter = Adapter, Configure = configure, AddModel = addModel, Remove = remove, Unload = unload }
 ```
 
-`unload` owns everything: the render step name, every connection in one list, every record (each removes its own drawings and highlight), the folder. It clears the global only if the global is still this run's.
+`unload` owns everything it built. That means the render step name, every connection in one list, every record (each removes its own drawings and highlight) and the folder. It clears the global only if the global still belongs to this run.
 
 ## Non-player Targets
 
-`ESP.AddModel(model, label)` adds anything with parts: NPCs, vehicles, items, objectives. The record binds to the model directly and removes itself when the model leaves the DataModel. Find the models once and watch their folder, never scan `workspace:GetDescendants()` on a timer:
+`ESP.AddModel(model, label)` adds anything with parts, such as NPCs, vehicles, items and objectives. The record binds to the model directly and removes itself when the model leaves the DataModel. Find the models once and watch their folder. Never scan `workspace:GetDescendants()` on a timer.
 
 ```lua
 local folder = workspace:WaitForChild("NPCs")
@@ -209,7 +209,7 @@ for _, model in folder:GetChildren() do ESP.AddModel(model) end
 folder.ChildAdded:Connect(function(model) ESP.AddModel(model) end)  -- track this connection in your hub's cleanup
 ```
 
-Different target kinds (players, NPCs, items) can use different settings tables: give the record a `Kind` and read `Settings[kind]` in the loop (roblox-esp-targets).
+Different target kinds (players, NPCs, items) can use different settings tables. Give the record a `Kind` and read `Settings[kind]` in the loop (roblox-esp-targets).
 
 ## File Layout for a Larger ESP
 
@@ -225,14 +225,14 @@ esp/
   elements/        box.lua, bars.lua, text.lua, chams.lua, tracer.lua, skeleton.lua, arrows.lua
 ```
 
-Each element module exports `create(record)`, `draw(record, frame)` (per frame, geometry only), `refresh(record)` (slow tick), `hide(record)`, `remove(record)`. The loop calls them in a fixed order. Bundle to one file for release.
+Each element module exports `create(record)`, `draw(record, frame)` (per frame, geometry only), `refresh(record)` (slow tick), `hide(record)` and `remove(record)`. The loop calls them in a fixed order. Bundle to one file for release.
 
 ## Checklist
 
 - [ ] Started from the template structure, or matches it: registry, one loop, slow tick, adapter, unload.
 - [ ] Game-specific code only in the Adapter.
-- [ ] Records created without yielding; bound and rebound on the slow tick.
+- [ ] Records created without yielding, bound and rebound on the slow tick.
 - [ ] Visuals created once per record and reused across respawns.
-- [ ] Settings read live; no apply / refresh call needed from the UI.
+- [ ] Settings read live, with no apply or refresh call needed from the UI.
 - [ ] One `pcall` around the step, errors warned once.
-- [ ] Re-execute calls the previous unload; unload removes everything this run made.
+- [ ] Re-execute calls the previous unload, and unload removes everything this run made.

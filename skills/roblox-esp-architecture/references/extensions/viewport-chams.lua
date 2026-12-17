@@ -8,7 +8,7 @@
 	(lava, waves, lightning, nebula, stars, ice cells) that flow across the body, and opacity fades.
 	chams-themes.lua has ready looks.
 
-	Two modes, measured in game (desktop, 12 players):
+	Two modes:
 	- "Shared" (default): one ViewportFrame for every target, clones in a WorldModel moved with one
 	  BulkMoveTo per frame, off-screen targets out of it. ~0.1 ms per target on screen (9 targets:
 	  2.9 ms against 2.1 ms without chams). Colors are per body part: the two-tone split falls
@@ -17,7 +17,7 @@
 	  and the gradient cut through the body at any height, pixel exact. Each frame is a separate
 	  full-screen render: keep PerTargetMax at 1 or 2.
 
-	Alignment, measured: a full-screen ViewportFrame (ScreenGui IgnoreGuiInset = true) whose camera
+	Alignment: a full-screen ViewportFrame (ScreenGui IgnoreGuiInset = true) whose camera
 	copies Camera.CFrame and FieldOfView puts the clones on the same pixels as the real body,
 	within the 1 px anti-aliased rim a Highlight adds.
 
@@ -61,8 +61,8 @@ local ViewportChams = {
 		-- a small target shimmers. Below PatternMinHeight the pattern stays with tiles 1.5x to 3x
 		-- larger (less detail, less shimmer); below FlatBelow (off by default), flat colors
 		PatternMinHeight = 90, -- px
-		FlatBelow = 0, -- px: 0 keeps the pattern at every distance (the default: a flat far target read
-		-- as "no chams" in testing). Set 16 to 24 for flat colors on tiny targets, if they shimmer
+		FlatBelow = 0, -- px: 0 keeps the pattern at every distance (the default: a flat far target reads
+		-- as having no chams). Set 16 to 24 for flat colors on tiny targets, if they shimmer
 		Accessories = true, -- hats, hair, worn items
 		Tools = true, -- held tools
 		Pattern = "Marble", -- generated in Luau: "Marble", "Waves", "Veins", "Clouds", "Stars", "Cells",
@@ -90,7 +90,7 @@ local AssetService = (cloneref or function(o)
 	return o
 end)(game:GetService("AssetService"))
 
-local PATTERN_SIZE = 128
+local PATTERN_SIZE = 256 -- finer steps when a MeshPart's copy scrolls by whole texture pixels
 local PERIOD = 8 -- noise cells across the tile: integer, so the tile wraps without a seam
 local patterns = {} -- name -> EditableImage, or false while generating
 
@@ -137,12 +137,24 @@ local Generators = {
 	Clouds = function(u, v) -- soft nebula
 		return fbm(u + fbm(u * 1.5, v * 1.5, 3) * 1.6, v, 5)
 	end,
-	Stars = function(u, v) -- nebula plus sparse stars
-		local base = fbm(u + fbm(u * 1.5, v * 1.5, 3) * 1.6, v, 4) * 0.8
+	Stars = function(u, v) -- a contrasted nebula and scattered stars of varied size
+		local cloud = fbm(u + fbm(u * 1.5, v * 1.5, 3) * 1.6, v, 4)
+		local base = 0.18 + math.clamp((cloud - 0.25) * 1.7, 0, 1) ^ 1.1 * 0.72
+		-- stars on a 32 x 32 grid of the tile, with their own hash that wraps at 32 (the noise hash
+		-- wraps at 8 and would line the stars up in a regular lattice)
+		local cells = PERIOD * 4
 		local cx, cy = math.floor(u * 4), math.floor(v * 4)
-		local seed = hash(cx * 7 + 3, cy * 13 + 5)
-		local fx, fy = u * 4 - cx - 0.5, v * 4 - cy - 0.5
-		local star = if seed > 0.86 then math.clamp(1 - math.sqrt(fx * fx + fy * fy) * 6, 0, 1) else 0
+		local function starHash(x, y, k)
+			local h = math.sin((x % cells) * 12.9898 + (y % cells) * 78.233 + k * 37.719) * 43758.5453
+			return h - math.floor(h)
+		end
+		local star = 0
+		if starHash(cx, cy, 0) > 0.78 then
+			local px, py = starHash(cx, cy, 1) * 0.6 + 0.2, starHash(cx, cy, 2) * 0.6 + 0.2
+			local fx, fy = u * 4 - cx - px, v * 4 - cy - py
+			local radius = 0.09 + starHash(cx, cy, 3) * 0.16
+			star = math.clamp(1 - math.sqrt(fx * fx + fy * fy) / radius, 0, 1) ^ 1.5
+		end
 		return math.min(base + star, 1)
 	end,
 	Cells = function(u, v) -- ice, crystal, scales
@@ -242,8 +254,7 @@ local FACES = Enum.NormalId:GetEnumItems()
 local scroll = {} -- pattern name -> { X, Y, LastX, LastY }: one motion shared by all its copies
 local tinted = {} -- "name|r,g,b" -> { Image, Base, Out, Name }: colored copies for MeshParts
 
--- A MeshPart shows an image through TextureContent (its UVs), and does not tint it (measured:
--- Color has no effect on the texture), and Texture children do not render on it. So MeshParts
+-- A MeshPart shows an image through TextureContent (its UVs), and does not tint it (-- Color has no effect on the texture), and Texture children do not render on it. So MeshParts
 -- get a colored copy of the pattern. Colors are rounded to 1/8 per channel to share copies.
 local function tintedPattern(name, color)
 	local gray = patterns[name]
@@ -293,8 +304,6 @@ end
 
 -- The pattern images themselves scroll: every surface that shows them moves, meshes included.
 -- One row copy pass and one WritePixelsBuffer per image per frame, whatever the number of parts.
-local grayCopies = {} -- name -> { Base, Out } for the gray image the Textures use
-
 local function scrollPattern(name, dx, dy)
 	local image = patterns[name]
 	if not image then
@@ -305,7 +314,6 @@ local function scrollPattern(name, dx, dy)
 	if not state then
 		state = { X = 0, Y = 0 }
 		scroll[name] = state
-		grayCopies[name] = { Base = image:ReadPixelsBuffer(Vector2.zero, Vector2_new(n, n)), Out = buffer.create(n * n * 4) }
 	end
 	state.X = (state.X + dx) % n
 	state.Y = (state.Y + dy) % n
@@ -314,8 +322,9 @@ local function scrollPattern(name, dx, dy)
 		return -- under a pixel of movement: nothing to write
 	end
 	state.LastX, state.LastY = sx, sy
-	local copy = grayCopies[name]
-	shiftInto(image, copy.Base, copy.Out, sx, sy)
+	-- the gray image stays still: Part faces move it smoothly with Texture offsets (whole-pixel
+	-- steps on a slow axis read as a vibration). Only the colored copies for MeshParts, which
+	-- cannot offset a texture, scroll their pixels
 	for _, entry in tinted do
 		if entry.Name == name then
 			shiftInto(entry.Image, entry.Base, entry.Out, sx, sy)
@@ -327,7 +336,7 @@ end
 -- The classic R6 head. Its SpecialMesh (MeshType Head) takes no Texture and "scales in a non
 -- standard manner" (DataModelMesh docs), and an avatar's own mesh cannot be loaded into an
 -- EditableMesh (only assets owned by or shared with the game or the player). So the shape is
--- rebuilt: a surface of revolution with elliptical rounded edges, fitted in game against the real
+-- rebuilt: a surface of revolution with elliptical rounded edges, fitted against the real
 -- head's silhouette (lossless capture, front view): within 1 px all around.
 --------------------------------------------------------------------------------
 
@@ -398,12 +407,12 @@ end
 
 --------------------------------------------------------------------------------
 -- File meshes (hats, hair, R6 packages): a SpecialMesh takes no pattern, but
--- AssetService:CreateMeshPartAsync accepts the same MeshId (measured: an avatar's hat loaded in
+-- AssetService:CreateMeshPartAsync accepts the same MeshId (an avatar's hat loaded in
 -- 0.33 s on the client) and gives a MeshPart with the exact shape and its UVs, which takes the
 -- pattern through TextureContent. Loaded once per MeshId, in the background.
 --
 -- Placement: a SpecialMesh draws its mesh around the mesh's own origin, a MeshPart around the
--- center of its bounding box (measured: the hat sat inside the head, its brim left uncovered).
+-- center of its bounding box (the hat sat inside the head, its brim left uncovered).
 -- The origin-to-center offset comes from the mesh's vertices (CreateEditableMeshAsync); the clone
 -- goes at part.CFrame * (center * Scale + Offset). Where the vertices cannot be read (asset
 -- permissions), the clone keeps the SpecialMesh: exact shape and place, flat color.
@@ -471,7 +480,7 @@ local function newViewport(kit)
 end
 
 -- Clones live in a WorldModel inside the viewport and move with one WorldModel:BulkMoveTo per
--- frame. Measured, 9 targets on screen (173 parts): 9.3 ms per frame with a CFrame write per part,
+-- frame. With 9 targets on screen (173 parts): 9.3 ms per frame with a CFrame write per part,
 -- 2.9 ms with BulkMoveTo. The cost of a moved part is engine side, not Lua, and BulkMoveTo is the
 -- engine's path for moving many parts at once.
 local function newWorld(frame)
@@ -716,7 +725,7 @@ local function colorPass(t, s, now)
 		local color = if perTarget then Color3.new(1, 1, 1) else partColor(s, entry, top, bottom, now)
 		if entry.Mesh and patterned then
 			-- file meshes (hats) take no pattern: a steady, slightly darker shade keeps them apart from
-			-- the head without blinking (a brightness pulse there read as flicker in testing)
+			-- the head without blinking (a brightness pulse there reads as flicker)
 			color = Color3.new(color.R * 0.8, color.G * 0.8, color.B * 0.8)
 		end
 		local clone = entry.Clone
@@ -740,7 +749,7 @@ local function colorPass(t, s, now)
 			end
 		end
 		-- clones stay opaque: semi-transparent parts go through the engine's transparency sort,
-		-- which drops some faces' Textures depending on the view angle (measured: a leg face
+		-- which drops some faces' Textures depending on the view angle (a leg face
 		-- flickered between textured and plain as the camera moved). Opacity is the viewport's
 		-- ImageTransparency; per-part transparency is used only while a target fades out
 		if not perTarget and entry.Alpha ~= alpha then
@@ -780,8 +789,8 @@ local function applyLook(t, s, now)
 				item.Texture:Destroy()
 			end
 			table_clear(entry.Textures)
-			entry.Back = nil
-			-- a SpecialMesh (the classic R6 head, file meshes) maps a Texture badly: measured, its
+			entry.Back, entry.Front = nil, nil
+			-- a SpecialMesh (the classic R6 head, file meshes) maps a Texture badly: its
 			-- rounded sides came out as black bands. Those parts take a steady color instead
 			if (s.Texture ~= "" or image) and not entry.Mesh and not entry.MeshPart then
 				for layer = 1, math_clamp(s.Layers, 1, 2) do
@@ -799,6 +808,10 @@ local function applyLook(t, s, now)
 							texture.StudsPerTileU, texture.StudsPerTileV = studs, studs
 							texture.Parent = entry.Clone
 							entry.Textures[#entry.Textures + 1] = { Texture = texture, Layer = layer }
+							if layer == 1 then
+								entry.Front = entry.Front or {}
+								entry.Front[#entry.Front + 1] = texture
+							end
 							if layer == 2 then
 								entry.Back = entry.Back or {}
 								entry.Back[#entry.Back + 1] = texture
@@ -831,9 +844,42 @@ local function applyLook(t, s, now)
 end
 
 -- esp-lint: slow (Frame runs it at the core's slow rate)
+-- Per-target looks: ViewportChams.SetLook(playerOrModel, preset) gives one target its own look
+-- (a preset from chams-themes.lua, or any table of ViewportChams fields); the rest use the settings.
+-- Mode, Lighting and Opacity stay global (one shared viewport).
+local looks = setmetatable({}, { __mode = "k" }) -- Player or Model -> fields
+local activePatterns = {} -- pattern name -> the look that animates it this tick
+
+function ViewportChams.SetLook(key, preset)
+	looks[key] = if type(preset) == "table" then (preset.ViewportChams or preset) else nil
+end
+
+function ViewportChams.ClearLooks()
+	table_clear(looks)
+end
+
+-- the settings this target uses: the global ones, or a copy with its own look laid over them
+local function lookFor(t, s)
+	local fields = looks[t.Player or t.Model]
+	if not fields then
+		t.VPLook = nil
+		return s
+	end
+	local merged = t.VPLook or {}
+	for key, value in s do
+		merged[key] = value
+	end
+	for key, value in fields do
+		merged[key] = value
+	end
+	t.VPLook = merged
+	return merged
+end
+
 local function rank(kit, now)
 	local s = kit.Settings.ViewportChams
 	table_clear(ranked)
+	table_clear(activePatterns)
 	for _, t in kit.Targets do
 		if t.Active and t.Root and t.Character and t.Distance <= s.MaxDistance then
 			ranked[#ranked + 1] = t
@@ -855,10 +901,14 @@ local function rank(kit, now)
 			t.VPHeadPending = false
 			t.VPFor = nil -- the classic head template is ready (or failed): rebuild with it
 		end
+		local ls = lookFor(t, s)
 		if t.VPFor ~= t.Character then
-			buildClones(t, s)
+			buildClones(t, ls)
 		end
-		applyLook(t, s, now)
+		applyLook(t, ls, now)
+		if ls.Pattern ~= "" and ls.Texture == "" then
+			activePatterns[ls.Pattern] = ls
+		end
 	end
 	for _, t in kit.Targets do
 		if t.VPHolder and not keep[t] then
@@ -908,12 +958,11 @@ function ViewportChams.Frame(kit)
 	local animDt = now - animClock
 	if animate then
 		animClock = now
-		if s.Pattern ~= "" and s.Texture == "" then
-			local pixelsPerStud = PATTERN_SIZE / s.TextureStuds
-			scrollPattern(s.Pattern, s.TextureSpeed.X * pixelsPerStud * animDt, s.TextureSpeed.Y * pixelsPerStud * animDt)
+		for name, look in activePatterns do -- every pattern in use, at its look's speed
+			local pixelsPerStud = PATTERN_SIZE / look.TextureStuds
+			scrollPattern(name, look.TextureSpeed.X * pixelsPerStud * animDt, look.TextureSpeed.Y * pixelsPerStud * animDt)
 		end
 	end
-	local backU, backV = -now * s.TextureSpeed.Y * 0.6, -now * s.TextureSpeed.X * 0.6
 
 	local viewportX, viewportY = camera.ViewportSize.X, camera.ViewportSize.Y
 	frameCounter += 1
@@ -923,7 +972,7 @@ function ViewportChams.Frame(kit)
 			-- independent of the box: chams show on every ranked target that is alive or fading,
 			-- whatever the ESP's own MaxDistance or box state.
 			-- Frustum culling: a ViewportFrame renders everything parented to it, on screen or not.
-			-- Measured, 12 targets, 7 off screen: 18.5 ms per frame with them, 6.65 ms without.
+			-- 12 targets, 7 off screen: 18.5 ms per frame with them, 6.65 ms without.
 			-- A target leaves the viewport when its body is outside the screen plus its own size
 			local root = t.Root
 			local on = t.Active and root ~= nil and root.Parent ~= nil
@@ -937,7 +986,7 @@ function ViewportChams.Frame(kit)
 					t.VPBodyHeight = bodyHeight
 					on = p.X > -bodyHeight and p.X < viewportX + bodyHeight
 						and p.Y > -bodyHeight and p.Y < viewportY + bodyHeight
-					-- Pose level of detail: the render cost is the parts that move (measured: 6.1 ms
+					-- Pose level of detail: the render cost is the parts that move (6.1 ms
 					-- with poses updating, 2.2 ms with the same poses). A small target's pose updates
 					-- every 2nd or 3rd frame, phased per target; the lag is under a pixel at that size
 					every = if bodyHeight >= s.PoseFullHeight then 1 elseif bodyHeight >= s.PoseFullHeight * 0.5 then 2 else 3
@@ -978,16 +1027,27 @@ function ViewportChams.Frame(kit)
 							bulkCFrames[#bulkParts] = cf
 						end
 					end
-					local back = entry.Back
-					if animate and back then -- only the second layer's Textures, kept apart on creation
-						for i = 1, #back do
-							back[i].OffsetStudsU, back[i].OffsetStudsV = backU, backV
+					local back, front = entry.Back, entry.Front
+					if animate and (back or front) then
+						local speed = (t.VPLook or s).TextureSpeed
+						if front then -- the first layer flows with sub-pixel offsets: smooth at any speed
+							local u, v = now * speed.X, now * speed.Y
+							for i = 1, #front do
+								front[i].OffsetStudsU, front[i].OffsetStudsV = u, v
+							end
+						end
+						if back then -- the second layer flows the other way, slower
+							local backU, backV = -now * speed.Y * 0.6, -now * speed.X * 0.6
+							for i = 1, #back do
+								back[i].OffsetStudsU, back[i].OffsetStudsV = backU, backV
+							end
 						end
 					end
 				end
 				-- colors move only in the Flow style; every other look is recolored on the slow tick
-				if animate and s.Style == "Flow" and t.VPMode == "Shared" then
-					colorPass(t, s, now)
+				local ls = t.VPLook or s
+				if animate and ls.Style == "Flow" and t.VPMode == "Shared" then
+					colorPass(t, ls, now)
 				end
 				-- PerTarget: the gradient spans the box rows
 				local rect, gradient = t.VPRect, t.VPGradient
@@ -1052,7 +1112,6 @@ function ViewportChams.Unload()
 	end
 	table_clear(tinted)
 	table_clear(scroll)
-	table_clear(grayCopies)
 	if holder then
 		holder:Destroy()
 		holder = nil

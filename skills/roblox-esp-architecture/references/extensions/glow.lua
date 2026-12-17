@@ -9,7 +9,7 @@
 	"Image":  GUI. One 9-slice ImageLabel of a blurred frame behind the box (the technique of
 	          GUI ESPs), with an optional two-color UIGradient. The softest look; one ImageLabel
 	          per target. The holder is a ScreenGui with IgnoreGuiInset = true, which lines up with
-	          Drawing to the pixel (measured in game).
+	          Drawing to the pixel.
 
 	ESP.Use(loadstring(game:HttpGet(url))())
 	ESP.Configure({ Glow = { Enabled = true, Method = "Image" } })

@@ -1,6 +1,6 @@
 ---
 name: roblox-esp-config
-description: Settings, saved configs, keybinds and profiles for a Roblox / Luau executor ESP. Settings schema and defaults, saving and loading configs to file with Color3 and Enum serialization, versioned configs that never break, per-game profiles by PlaceId, autosave without spamming writefile, toggle and hold keybinds that ignore chat, a panic key that unloads, and wiring all of it to a UI library. Use when the user wants an ESP to remember settings, save or load configs, switch profiles per game, bind keys to ESP features, or connect ESP settings to a hub UI.
+description: Settings, saved configs, keybinds and profiles for a Roblox / Luau executor ESP. Covers the settings table, saving and loading configs as JSON with Color3 and Enum conversion, configs from older releases that still load, per-game profiles by PlaceId, debounced autosave, toggle and hold keybinds that ignore chat, a panic key that unloads, and wiring all of it to a UI library. Use when an ESP should remember settings, save or load configs, switch profiles per game, bind keys to features, or connect its settings to a hub UI.
 ---
 
 # Roblox ESP Config
@@ -15,17 +15,17 @@ Otherwise, start on the request.
 
 ## Hard Rules
 
-1. **One settings table is the source of truth.** The ESP reads it live; the UI, keybinds, themes and configs write into it, through `ESP.Configure` for anything partial.
-2. **Configs are data, never code.** JSON through `HttpService:JSONEncode` / `JSONDecode`. Never `loadstring` a config file.
-3. **Loading never breaks.** Unknown keys are ignored, missing keys keep defaults, wrong types are ignored (`ESP.Configure` does all three). A config from an older version loads.
-4. **Every file call is wrapped.** `isfile`, `readfile`, `writefile`, `makefolder` may be missing or fail (mobile executors): `pcall` and fall back to defaults.
-5. **Writes are rare.** Save on change with a debounce (1 to 2 seconds), or on unload. Never per frame, never per slider tick.
-6. **Keybinds ignore typing.** No action while the chat or any TextBox has focus.
-7. **The panic key unloads everything.** One key, the ESP's `Unload`, nothing left on screen.
+1. **One settings table is the source of truth.** The ESP reads it live. The UI, keybinds, themes and configs write into it, through `ESP.Configure` for anything partial.
+2. **Configs are data, never code.** Use JSON through `HttpService:JSONEncode` / `JSONDecode`. Never `loadstring` a config file.
+3. **Loading never breaks.** Unknown keys are ignored, missing keys keep their defaults, and wrong types are ignored. `ESP.Configure` does all three, so a config from an older release still loads.
+4. **Wrap each file call.** `isfile`, `readfile`, `writefile` and `makefolder` may be missing or fail on mobile executors. Use `pcall` and fall back to defaults.
+5. **Writes are rare.** Save on change with a debounce (1 to 2 seconds), or on unload. Never per frame and never per slider tick.
+6. **Keybinds ignore typing.** Nothing happens while the chat or any TextBox has focus.
+7. **The panic key unloads everything.** One key calls the ESP's `Unload` and leaves nothing on screen.
 
 ## Serialization
 
-`Color3`, `EnumItem` and `Vector2` are not JSON. Convert them at the boundary, as tables with named keys only (`JSONEncode` turns a table with both array items and named keys into an array and drops the named keys):
+`Color3`, `EnumItem` and `Vector2` are not JSON. Convert them at the boundary, as tables with named keys only. `JSONEncode` turns a table with both array items and named keys into an array and drops the named keys.
 
 ```lua
 local HttpService = game:GetService("HttpService")
@@ -66,7 +66,7 @@ local function decodeValue(v)
 end
 ```
 
-Function-valued settings (custom flags, adapters) are never saved; they come from code. Never save `NaN` or `inf`: they encode, but the result is not valid JSON.
+Function-valued settings (custom flags, adapters) are never saved. They come from code. Never save `NaN` or `inf`, because they encode but the result is not valid JSON.
 
 ## Save and Load
 
@@ -109,8 +109,8 @@ local function list()
 end
 ```
 
-- Config names are typed by the player: strip characters that are not letters, digits, spaces, `-` or `_` before using them in a path.
-- `version` lets a later release migrate a renamed key (read the old key, write the new one) before `Configure`.
+- The player types config names. Strip anything that is not a letter, digit, space, `-` or `_` before using a name in a path.
+- The `version` field lets a later release migrate a renamed key (read the old key, write the new one) before `Configure`.
 
 ## Autosave
 
@@ -125,7 +125,7 @@ if dirty and os.clock() - lastChange > 1.5 then
 end
 ```
 
-Save once more in `Unload`. Load `autosave` at startup, before the first frame, so the ESP never shows defaults for a moment.
+Save once more in `Unload`. Load `autosave` at startup, before the first frame, so the ESP never shows the defaults for a moment.
 
 ## Per-game Profiles
 
@@ -135,7 +135,7 @@ if not load(profileName) then load("default") end
 -- and save to profileName instead of autosave
 ```
 
-A profile can also select the Adapter for the game and a theme (roblox-esp-themes). Keep the Adapter selection in code, keyed by `PlaceId` or `GameId`; only settings go in files.
+A profile can also select the game's Adapter and a theme (roblox-esp-themes). Keep the Adapter selection in code, keyed by `PlaceId` or `GameId`. Only settings go in files.
 
 ## Keybinds
 
@@ -161,11 +161,11 @@ connect(UserInputService.InputBegan, function(input, processed)
 end)
 ```
 
-- Hold mode (shown only while held): set on `InputBegan`, clear on `InputEnded` for the same key.
-- One `InputBegan` connection for every bind, tracked with the ESP's connections so unload removes it.
-- Rebinding from the UI: wait for the next `InputBegan` that is not `processed`, store `input.KeyCode`; `Escape` cancels; save `KeyCode.Name` (a string) in the config, restore with `Enum.KeyCode[name]` in a `pcall`.
-- Mobile: no keyboard. Every bound action also exists as a UI toggle.
-- Gamepad: bind `Enum.KeyCode.ButtonL3`-style codes the same way, never a button the game uses.
+- In hold mode (shown only while held), set the value on `InputBegan` and clear it on `InputEnded` for the same key.
+- One `InputBegan` connection serves all binds. Track it with the ESP's connections so unload removes it.
+- To rebind from the UI, wait for the next `InputBegan` that is not `processed` and store `input.KeyCode`. `Escape` cancels. Save `KeyCode.Name` (a string) in the config and restore it with `Enum.KeyCode[name]` in a `pcall`.
+- Mobile has no keyboard, so each bound action also exists as a UI toggle.
+- Bind gamepad codes such as `Enum.KeyCode.ButtonL3` the same way, never a button the game uses.
 
 ## Wiring a UI
 
@@ -189,16 +189,16 @@ bindToggle(Filters, "Fade on leave", s.Fade, "OnLeave")
 ```
 
 - Labels name the feature in sentence case (roblox-esp-unslop).
-- After `load` or a theme, push the settings back into every control, or the next control change writes a stale value.
-- The hub's unload calls `ESP.Unload()` and saves first.
+- After a `load` or a theme, push the settings back into the controls, or the next control change writes a stale value.
+- The hub's unload saves first, then calls `ESP.Unload()`.
 
 ## Checklist
 
-- [ ] One settings table; partial changes through `ESP.Configure`.
+- [ ] One settings table, with partial changes through `ESP.Configure`.
 - [ ] JSON only, Color3 / Enum / Vector2 encoded, functions never saved.
-- [ ] Every file call in a `pcall`, defaults on failure.
+- [ ] Each file call in a `pcall`, defaults on failure.
 - [ ] Debounced autosave, save on unload, load before the first frame.
 - [ ] Config names sanitized.
-- [ ] Keybinds ignore chat and text boxes; one connection; tracked for unload.
+- [ ] Keybinds ignore chat and text boxes, use one connection, and are tracked for unload.
 - [ ] Panic key unloads everything.
-- [ ] Every keybind also reachable from the UI for mobile.
+- [ ] Each keybind also reachable from the UI for mobile.

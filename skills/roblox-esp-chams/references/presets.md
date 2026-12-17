@@ -1,6 +1,6 @@
 # Designed Chams: Presets and Tuning
 
-For [viewport-chams.lua](../../roblox-esp-architecture/references/extensions/viewport-chams.lua). Presets live in [chams-themes.lua](../../roblox-esp-architecture/references/extensions/chams-themes.lua); each is a `ViewportChams` patch for `ESP.Configure`.
+For [viewport-chams.lua](../../roblox-esp-architecture/references/extensions/viewport-chams.lua). The presets live in [chams-themes.lua](../../roblox-esp-architecture/references/extensions/chams-themes.lua), and each one is a `ViewportChams` patch for `ESP.Configure`.
 
 ```lua
 local Presets = loadstring(game:HttpGet(themesUrl))()
@@ -9,7 +9,7 @@ ESP.Configure(Presets.With(Presets.Lava, { TextureSpeed = Vector2.new(0.1, 0.7) 
 for _, name in Presets.Order do print(name) end                     -- for a dropdown
 ```
 
-Every preset fills every look field (missing ones take the defaults below), so switching presets never keeps a value from the previous one.
+A preset sets each look field, and the ones it leaves out take the defaults below. Switching presets never keeps a value from the previous one.
 
 ## The Presets (50)
 
@@ -66,7 +66,7 @@ Every preset fills every look field (missing ones take the defaults below), so s
 | Emerald | Cells | Gradient | mint → deep green, shaded | Glass | barely moving |
 | Flat | none | Solid | one color, matte, 75 % | SmoothPlastic | none: the calm default |
 
-## Every Knob
+## Settings
 
 | Field | Default | What it does | Turn it |
 | --- | --- | --- | --- |
@@ -97,18 +97,18 @@ Every preset fills every look field (missing ones take the defaults below), so s
 
 ## Recipes
 
-- **Slower animation**: `TextureSpeed = TextureSpeed * 0.5`, and `FlowSpeed * 0.5` for Flow styles.
-- **Faster**: ×2. Above ~3 studs per second the pattern reads as noise.
-- **Reverse**: negate `TextureSpeed`.
-- **Pause**: `TextureSpeed = Vector2.zero` and `Style ≠ "Flow"`.
-- **Smoother on weak PCs**: `AnimationRate = 30`, `Layers = 1`.
-- **Calmer**: `Layers = 1`, `Opacity = 0.75`, `Material = "SmoothPlastic"`.
-- **Brighter**: `Material = "Neon"`, `Lighting = "Flat"`, lighter `Color`.
-- **A new look from an old one**: `Presets.With(Presets.Storm, { Color = Color3.fromRGB(80, 255, 255), Second = Color3.fromRGB(20, 40, 120) })`.
+- For a slower animation, set `TextureSpeed = TextureSpeed * 0.5`, and `FlowSpeed * 0.5` for Flow styles.
+- For a faster one, multiply by 2. Above about 3 studs per second the pattern reads as noise.
+- To reverse it, negate `TextureSpeed`.
+- To pause it, set `TextureSpeed = Vector2.zero` with a `Style` other than `"Flow"`.
+- On weak PCs, `AnimationRate = 30` and `Layers = 1` keep it smooth.
+- For a calmer look, use `Layers = 1`, `Opacity = 0.75` and `Material = "SmoothPlastic"`.
+- For a brighter one, use `Material = "Neon"`, `Lighting = "Flat"` and a lighter `Color`.
+- To make a new look from an existing one, patch it: `Presets.With(Presets.Storm, { Color = Color3.fromRGB(80, 255, 255), Second = Color3.fromRGB(20, 40, 120) })`.
 
 ## A New Pattern
 
-Add a generator to `Generators` in viewport-chams.lua: a function `(u, v) -> brightness 0..1`, with `u, v` from 0 to `PERIOD` (8). Build it from `noise` and `fbm`, whose hashes wrap at `PERIOD`, so the tile repeats with no seam. Keep it under ~50 noise calls per pixel: the 128×128 tile is generated once, in the background, 16 rows per frame.
+Add a generator to `Generators` in viewport-chams.lua. It is a function `(u, v) -> brightness 0..1`, with `u` and `v` from 0 to `PERIOD` (8). Build it from `noise` and `fbm`, whose hashes wrap at `PERIOD`, so the tile repeats with no seam. Keep it under about 50 noise calls per pixel, since the 256×256 tile is generated once in the background, 16 rows per frame.
 
 ```lua
 Generators.Rings = function(u, v)
@@ -118,13 +118,13 @@ Generators.Rings = function(u, v)
 end
 ```
 
-Every term of a generator must repeat over the tile: use `sin(k * u * 2π / PERIOD)` with an integer `k`, hashed noise (it wraps), and distances measured on the wrapped tile (`min(d, PERIOD - d)`). A term like `sqrt(u² + v²)` or `1 - v / PERIOD` leaves a seam where the tile repeats (caught while adding Rings, Plasma and Flames).
+Each term of a generator must repeat over the tile. Use `sin(k * u * 2π / PERIOD)` with an integer `k`, hashed noise (it wraps), and distances measured on the wrapped tile (`min(d, PERIOD - d)`). A term like `sqrt(u² + v²)` or `1 - v / PERIOD` leaves a seam where the tile repeats.
 
-A pattern is grayscale on purpose: the colors come from the preset, so every pattern works with every theme.
+A pattern is grayscale on purpose. The colors come from the preset, so any pattern works with any theme.
 
-## Cost Budget (measured, desktop, 12 players)
+## Cost Budget
 
-The cost is the moved parts on screen. With culling, BulkMoveTo and the small-target LOD, 9 targets on screen cost ~0.8 ms of frame time over the ESP without chams (2.9 ms against 2.1 ms); before them, the same scene cost 13.5 ms.
+The cost is the moved parts on screen. On desktop with 12 players, culling, BulkMoveTo and the small-target LOD bring 9 targets on screen to about 0.8 ms of frame time over the ESP without chams (2.9 ms against 2.1 ms). Without them the same scene costs 13.5 ms.
 
 | Setup | Frame cost |
 | --- | --- |

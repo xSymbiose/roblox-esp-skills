@@ -1,6 +1,6 @@
 ---
 name: roblox-esp-radar
-description: Radar, minimap and off-screen arrows (OOF arrows) for a Roblox / Luau ESP, fully themable. Square or round radar, rotating or fixed north, draggable with mouse and touch, anchored to any corner, grid cross and range rings, north marker, self marker, dots or facing arrows per target, colors and filters per category (enemy, team, friend, NPC), height cues, edge clamping, names, custom markers for objectives and items, nearest-N cap, smooth per-frame redraw. Arrows on a ring or pinned to the screen edge, triangle or chevron, outlined, scaled and faded by distance, pulse when close, distance and name labels. Pooled objects, camera-space math, no second loop. Use when the user wants a radar, minimap, compass, off-screen indicators, or arrows to players behind them, or wants to move, restyle or filter them. Also for French requests like « radar ESP », « flèches hors écran », « bouger le radar ».
+description: Radar, minimap and off-screen arrows for a Roblox / Luau ESP. Covers square or round radars that rotate or keep north up, dragging with mouse and touch, anchors, grid and rings, per-category colors and filters, height cues, custom markers, and arrows on a ring or the screen edge that scale and fade with distance, all on the ESP's own target list with pooled drawings. Use when the user wants a radar, a minimap, a compass or arrows to players behind them, or wants to move, restyle or filter them.
 ---
 
 # Roblox ESP Radar and Off-screen Arrows
@@ -13,7 +13,7 @@ If the user runs this skill on its own, with no request attached, reply only wit
 
 Otherwise, start on the request.
 
-Ready to use, both plugged into the reference ESP with `ESP.Use` (roblox-esp-architecture, "Extensions"), both tested in a live server:
+Both plug into the reference ESP with `ESP.Use` (roblox-esp-architecture, "Extensions"):
 
 - [radar.lua](../roblox-esp-architecture/references/extensions/radar.lua)
 - [arrows.lua](../roblox-esp-architecture/references/extensions/arrows.lua)
@@ -22,14 +22,16 @@ Ready to use, both plugged into the reference ESP with `ESP.Use` (roblox-esp-arc
 
 1. **Same targets, same loop.** Read the ESP's records (`Root`, `Distance`, `Category`, `Alive`, `Active`, `Color`, `DistanceAlpha`). No second player loop, no second render callback.
 2. **Camera space, no projection.** `CFrame:PointToObjectSpace` per target is cheaper than `WorldToViewportPoint` and works behind the camera.
-3. **A fixed pool.** Every dot, ring, label and arrow is created once (first frame, or with the record) and shown or hidden through the compare cache.
-4. **Capped, nearest first.** Sort only when over the cap; reuse the candidate table.
-5. **Redraw every frame when it rotates.** A radar that turns with the camera at 30 Hz looks choppy while turning (reported in testing). The compare cache makes per-frame redraws cheap: a still scene writes almost nothing. `Rate` stays available for low-end devices.
-6. **Pixel snapped.** Every point `floor(v + 0.5)`; the radar's top-left on whole pixels; half the size floored once.
+3. **A fixed pool.** Each dot, ring, label and arrow is created once (first frame, or with the record) and shown or hidden through the compare cache.
+4. **Capped, nearest first.** Sort only when over the cap, and reuse the candidate table.
+5. **Redraw each frame when it rotates.** A radar that turns with the camera at 30 Hz looks choppy while turning. The compare cache keeps per-frame redraws cheap, since a still scene writes almost nothing. `Rate` stays available for low-end devices.
+6. **Pixel snapped.** Each point is `floor(v + 0.5)`, the radar's top-left sits on whole pixels, and half the size is floored once.
 
 ## The Radar
 
-### Settings (all live, all themable)
+### Settings
+
+All of these are live and themable.
 
 ```lua
 Radar = {
@@ -58,7 +60,7 @@ Radar = {
 }
 ```
 
-Change anything with `ESP.Configure({ Radar = { ... } })`; a theme or a saved config is just such a patch (roblox-esp-themes, roblox-esp-config).
+Change anything with `ESP.Configure({ Radar = { ... } })`. A theme or a saved config is just such a patch (roblox-esp-themes, roblox-esp-config).
 
 ### Anatomy and layer order
 
@@ -86,16 +88,16 @@ local rel = yawCF:PointToObjectSpace(root.Position)         -- x right, -z forwa
 local ox, oy = rel.X * scale, rel.Z * scale                 -- forward is up on screen
 ```
 
-- **Clamp to the edge**: a circle clamps to its radius, a square to the larger axis (`max(|ox|, |oy|)`), both 3 px inside the border. Clamped dots dim to `EdgeOpacity`; `ClampToEdge = false` hides them instead.
-- **Height cue** from `rel.Y`: past `Threshold` studs above or below, the dot goes hollow (or dims).
-- **Facing arrow** (`Dots.Shape = "Arrow"`): the target's `LookVector` through `yawCF:VectorToObjectSpace`, a small triangle pointing that way.
-- **North marker**: world `-Z` through `yawCF:VectorToObjectSpace`, placed on the edge (divided by the larger axis on a square, so it rides the border).
-- **Self marker**: an arrow pointing up when the radar rotates, or along the camera's look when fixed north.
+- **Edge clamping.** A circle clamps to its radius and a square to the larger axis (`max(|ox|, |oy|)`), both 3 px inside the border. Clamped dots dim to `EdgeOpacity`. With `ClampToEdge = false` they are hidden instead.
+- **Height cue.** It comes from `rel.Y`. Past `Threshold` studs above or below, the dot goes hollow (or dims).
+- **Facing arrow.** With `Dots.Shape = "Arrow"`, the target's `LookVector` goes through `yawCF:VectorToObjectSpace` and a small triangle points that way.
+- **North marker.** World `-Z` goes through `yawCF:VectorToObjectSpace` and is placed on the edge. On a square it is divided by the larger axis, so it rides the border.
+- **Self marker.** An arrow pointing up when the radar rotates, or along the camera's look when north is fixed.
 
 ### What goes on it
 
-- Candidates: bound, alive, not leaving, and either active (enemies past the team check) or `Team` / `Friend` (shown even when the ESP's team check hides their boxes), with their category's `Show` on.
-- Categories come from `Adapter.GetCategory(target)` on the slow tick: `NPC` for models, `Friend` from a cached `IsFriendsWithAsync` (a thread per player at record creation, never per frame), `Team` when both players are on the same team, else `Enemy`. Override it for game teams, roles or factions.
+- Candidates are bound, alive, not leaving, and either active (enemies past the team check) or `Team` / `Friend`, with their category's `Show` on. Team and friends appear even when the ESP's team check hides their boxes.
+- Categories come from `Adapter.GetCategory(target)` on the slow tick. Models are `NPC`. `Friend` comes from a cached `IsFriendsWithAsync`, run in a thread per player at record creation and never per frame. `Team` is used when both players are on the same team, otherwise `Enemy`. Override it for game teams, roles or factions.
 
 ### Custom markers
 
@@ -108,15 +110,15 @@ Radar.RemoveMarker("flag")
 Radar.ClearMarkers()
 ```
 
-`Target` is a `Vector3`, a `BasePart` or a `Model` (read through `GetPivot`), read at every redraw, so moving objectives follow. Markers are pooled (32), clamped like dots, labeled under the square.
+`Target` is a `Vector3`, a `BasePart` or a `Model` (read through `GetPivot`). It is read at each redraw, so moving objectives follow. Markers are pooled (32), clamped like dots and labeled under the square.
 
 ### Dragging and anchors
 
-- Press on the radar, move, release: mouse (`MouseButton1` + `MouseMovement`) and touch (the touch's own `InputObject` reports its moves).
-- **The top bar trap (measured in game)**: `InputObject.Position` excludes the GUI inset (the 58 px top bar on desktop), while Drawing and `UserInputService:GetMouseLocation()` include it. Add `GuiService:GetGuiInset()` to input positions before hit-testing a Drawing radar, or the press lands 58 px off.
+- Press on the radar, move, release. It works with the mouse (`MouseButton1` + `MouseMovement`) and with touch, where the touch's own `InputObject` reports its moves.
+- **Add the GUI inset to input positions.** `InputObject.Position` excludes the GUI inset (the 58 px top bar on desktop), while Drawing and `UserInputService:GetMouseLocation()` include it. Add `GuiService:GetGuiInset()` before hit-testing a Drawing radar, or the press lands 58 px off.
 - `Position` is stored as an offset from `Anchor`, so a radar dragged near the bottom-right stays there at another resolution. The top-left is clamped inside the viewport.
-- `Locked = true` (a UI toggle) ignores drags. Clicks on a Drawing radar also reach the game (Drawing is not GUI, nothing sinks the input): ship it `Locked` and unlock while the menu is open, if the game fires on click.
-- `Radar.OnMoved = function(position) end` runs once per drag, to autosave (roblox-esp-config).
+- `Locked = true` (a UI toggle) ignores drags. Clicks on a Drawing radar also reach the game, because Drawing is not GUI and nothing sinks the input. If the game fires on click, ship it `Locked` and unlock it while the menu is open.
+- `Radar.OnMoved = function(position) end` runs once per drag, for autosave (roblox-esp-config).
 - The three input connections are made on first draw and disconnected in `Unload`.
 
 ## Off-screen Arrows
@@ -141,7 +143,7 @@ Arrows = {
 
 ### Which targets
 
-The core calls `OffScreen(t, on)` every frame with `on = active and not drawn and off screen` (behind the camera, or past an edge). Arrows never show for targets that are on screen, inactive or out of range. Candidates are collected there and drawn in `Frame`: sorted by distance only when over `MaxCount`.
+The core calls `OffScreen(t, on)` each frame with `on = active and not drawn and off screen` (behind the camera, or past an edge). Arrows never show for targets that are on screen, inactive or out of range. Candidates are collected there and drawn in `Frame`, sorted by distance only when over `MaxCount`.
 
 ### Geometry
 
@@ -156,33 +158,24 @@ local side = Vector2.new(-dir.Y, dir.X) * size * Width
 -- triangle: tip, base + side, base - side; chevron: two lines base ± side -> tip
 ```
 
-- **Outline**: the triangle grown about its centroid by `(size + 4) / size`, black, under it; chevron lines use the 1 px-past-both-ends outline (`kit.SetLine`).
-- **Scale and opacity with distance**: nearer threats are bigger and louder; multiplied by the target's own fade alpha.
-- **Pulse**: only under `Under` studs, one sine per frame.
-- **Label**: light text with a black outline (a dark label is unreadable on dark ground, seen in testing), behind the base, distance and/or name from the slow tick.
+- **Outline.** The triangle is grown about its centroid by `(size + 4) / size`, black, under it. Chevron lines use the outline that runs 1 px past both ends (`kit.SetLine`).
+- **Scale and opacity with distance.** Nearer threats are bigger and louder. Both are multiplied by the target's own fade alpha.
+- **Pulse.** Only under `Under` studs, one sine per frame.
+- **Label.** Light text with a black outline, placed behind the base, with distance and/or name from the slow tick. A dark label is unreadable on dark ground.
 
 ## Cost
 
-Per frame with 24 dots and 10 arrows: 34 `PointToObjectSpace`, a few dozen compared writes, no projection. A still camera writes almost nothing. Measured with everything on (radar, arrows, skeleton, 3D boxes, chams), 44 targets: ESP bracket 0.60 ms average (roblox-esp-audit).
+With 24 dots and 10 arrows a frame costs 34 `PointToObjectSpace` calls and a few dozen compared writes, with no projection. A still camera writes almost nothing. With everything on (radar, arrows, skeleton, 3D boxes, chams) and 44 targets, the ESP bracket averages 0.60 ms (roblox-esp-audit).
 
-## Tested in Game
-
-| Check | Result |
-| --- | --- |
-| Square and circle radar, cross, rings, north | Drawn, snapped, north rides the edge |
-| Categories and names | Enemy, NPC dots colored apart; names under dots (crowded at 12 players: off by default) |
-| Rotation at 30 Hz | Choppy while turning; default now every frame |
-| `InputObject.Position` vs `GetMouseLocation` | 58 px apart (top bar): the drag adds the inset |
-| Arrows, ring mode, labels | Pointing to targets behind; labels were black (unreadable), now light with outline |
-| Unload | Every radar and arrow drawing removed, input disconnected |
+Names under dots crowd the radar at 12 players, which is why they are off by default.
 
 ## Checklist
 
-- [ ] Reads the ESP's records; no second loop or render callback.
+- [ ] Reads the ESP's records, with no second loop or render callback.
 - [ ] Camera-space math, pitch flattened, last yaw kept when looking straight up or down.
-- [ ] Pooled drawings; nearest-N cap; candidate table reused.
-- [ ] Every point snapped; layers ordered; dots outlined.
-- [ ] Categories with their own colors and filters; markers API for objectives.
+- [ ] Pooled drawings, nearest-N cap, candidate table reused.
+- [ ] Each point snapped, layers ordered, dots outlined.
+- [ ] Categories with their own colors and filters, and a markers API for objectives.
 - [ ] Draggable with the inset added, anchored, clamped, lockable, position saved.
-- [ ] Arrows only for off-screen active targets, light outlined labels, distance-scaled.
-- [ ] Everything removed and disconnected on unload.
+- [ ] Arrows only for off-screen active targets, with light outlined labels, scaled by distance.
+- [ ] All drawings removed and input disconnected on unload.

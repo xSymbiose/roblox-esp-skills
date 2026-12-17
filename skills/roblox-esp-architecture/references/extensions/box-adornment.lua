@@ -8,7 +8,7 @@
 
 	Trade-offs (roblox-esp-boxes): engine lines are 3D, so their thickness shrinks with distance
 	(SelectionBox.LineThickness is in studs), there is no black outline, and no pixel snapping.
-	Tested in game: the fill matches the body extents exactly; the SelectionBox frames the model's
+	The fill matches the body extents exactly; the SelectionBox frames the model's
 	own bounds (hats and tools included) and is hidden behind walls, so it is off by default.
 
 	ESP.Use(loadstring(game:HttpGet(url))())

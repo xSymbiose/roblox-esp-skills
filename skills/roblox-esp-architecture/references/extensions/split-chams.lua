@@ -5,7 +5,7 @@
 	behind a wall the Hidden color. A player whose legs are behind a crate shows red legs and a
 	green torso. Works on every executor (Highlight only), glow and outline included.
 
-	Built on two engine behaviors measured in game:
+	Built on two engine behaviors:
 	- one Highlight per adornee: when two adorn the same model, only the newest renders, even
 	  while it is disabled (destroying it frees the model). So the two colors cannot both be
 	  Highlights on the character.

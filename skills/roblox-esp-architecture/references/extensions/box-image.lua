@@ -2,7 +2,7 @@
 --[[
 	Box image extension for the reference ESP, from roblox-esp-skills.
 	An image drawn inside each target's 2D box, with the executor's Drawing "Image" (its Data is
-	the raw bytes of a PNG or JPEG; measured on Potassium: PNG transparency kept).
+	the raw bytes of a PNG or JPEG; PNG transparency is kept).
 
 	Source, one of:
 	- "Avatar": each player's own headshot, from Roblox's thumbnail service, fetched once per

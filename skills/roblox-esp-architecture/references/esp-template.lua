@@ -517,7 +517,7 @@ local function applyAlpha(t, alpha)
 end
 
 -- Stroke widths from the settings. Drawing centers a stroke on its edge, so only odd widths land on
--- whole pixels: measured in game, Thickness 2 and 4 come out soft, 1, 3 and 5 crisp.
+-- whole pixels: Thickness 2 and 4 come out soft, 1, 3 and 5 crisp.
 -- Returns the inline thickness, the outline thickness (inline + 2 * side), the edge (px from the
 -- rect's edge to the outline's outer pixel) and the side (outline px on each side).
 local function strokeWidths()
@@ -652,7 +652,7 @@ local function draw(t, camPos, viewport, tracerOrigin)
 	if flat and box.Style == "Corner" then
 		local ax = math_max(math_floor(w * box.CornerRatio + 0.5), 2)
 		local ay = math_max(math_floor(h * box.CornerRatio + 0.5), 2)
-		-- Measured: a Square of size w covers x .. x + w - 1, and a Line covers [min, max) along its
+		-- A Square of size w covers x .. x + w - 1, and a Line covers [min, max) along its
 		-- axis (the pixel at the larger end is not drawn). So the right column is r = x + w - 1, the
 		-- bottom row b = y + h - 1, and arms that end on r or b run to r + 1 or b + 1: every arm is
 		-- exactly ax or ay pixels long, corner pixel included, on all four corners.
@@ -959,7 +959,7 @@ local function chamsPass()
 			set(highlight, "OutlineTransparency", 1 - (1 - chams.OutlineTransparency) * t.AppliedAlpha)
 			set(highlight, "DepthMode", depth)
 		end
-		-- measured: one Highlight per adornee, the newest wins even while disabled. A disabled
+		-- One Highlight per adornee: the newest wins even while disabled. A disabled
 		-- Highlight that keeps its Adornee hides the game's own highlight (or another script's):
 		-- release the model whenever ours is off
 		set(highlight, "Adornee", if on then t.Character else nil)
@@ -976,7 +976,7 @@ local function slowTick()
 		local character = LocalPlayer.Character
 		local localRoot = character and character:FindFirstChild("HumanoidRootPart")
 		-- only while the camera follows the character: spectating, a free camera or a flung
-		-- character (measured: a root at Y = 860818) would make every distance meaningless
+		-- character would make every distance meaningless
 		if localRoot and (localRoot.Position - camPos).Magnitude < 60 then
 			origin = localRoot.Position
 		end

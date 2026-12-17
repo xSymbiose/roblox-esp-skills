@@ -1,6 +1,6 @@
 ---
 name: roblox-esp-review
-description: Review a diff, a file or a whole Roblox / Luau executor ESP like a strict reviewer, against the performance, structure and design rules of these skills. Runs esp-lint.mjs (finds per-frame callbacks and what runs inside them, plus leaks and lifecycle gaps), reads every path the loop and the slow tick take, lists each finding with its line, its cost (drop, hitch, leak, bug, slop) and its fix, and gives a verdict. Use when the user asks to review, check, rate or approve ESP code, or before shipping an ESP. To measure use roblox-esp-audit; to fix use the skill each finding points to.
+description: Review a diff, a file or a whole Roblox / Luau executor ESP as a strict reviewer, against the performance, structure and design rules of these skills. Runs esp-lint.mjs (per-frame callbacks and what runs inside them, leaks, lifecycle gaps), reads the paths the loop and the slow tick take, lists each finding with its line, its cost (drop, hitch, leak, bug, slop) and its fix, and gives a verdict. Use when the user asks to review, check, rate or approve ESP code, or before shipping an ESP. To measure, use roblox-esp-audit. To fix, use the skill each finding points to.
 ---
 
 # Roblox ESP Review
@@ -15,16 +15,16 @@ Otherwise, start on the request.
 
 ## Operating Posture
 
-You are the strict reviewer, not the author. Default to flagging; approval is earned. A finding is real only if you can point to the line and say what it costs. Never praise to fill the report.
+You are the strict reviewer, not the author. Default to flagging, and make approval earned. A finding is real only if you can point to the line and say what it costs. Never praise to fill the report.
 
 ## The Steps
 
-1. **Scope.** The diff if there is one, else every file of the ESP.
+1. **Scope.** The diff if there is one, otherwise all files of the ESP.
 2. **Lint.** Run `scripts/esp-lint.mjs` on the files and copy each finding into the report.
-3. **Trace the loop.** Find the per-frame callback and read every function it reaches. List what runs per target per frame: reads, projections, writes, allocations.
+3. **Trace the loop.** Find the per-frame callback and read each function it reaches. List what runs per target per frame: reads, projections, writes, allocations.
 4. **Trace the lifecycle.** Add, bind, respawn, death, leave, re-execute, unload. Each must be handled once, without a yield on the main path.
-5. **Elements pass.** Each element against its contract (roblox-esp-elements); the math against roblox-esp-math.
-6. **Design pass.** Defaults, colors, text against roblox-esp-unslop.
+5. **Check the elements.** Each element against its contract (roblox-esp-elements), and the math against roblox-esp-math.
+6. **Check the design.** Defaults, colors and text against roblox-esp-unslop.
 7. **Write the findings**, most severe first, then the checklist verdicts and the overall verdict.
 
 ## The Linter
@@ -37,14 +37,14 @@ node scripts/esp-lint.mjs --json --strict src/esp
 ESP_LINT_DEBUG=1 node scripts/esp-lint.mjs esp.lua     # prints which functions it treats as per-frame
 ```
 
-- It finds the per-frame entry points (`RenderStepped`, `PreRender`, `Heartbeat`, `Stepped`, `BindToRenderStep`, signals passed to a wrapper) and every function they call in the same file, then checks what runs there.
-- `error`: tree walks, yields and web calls per frame. Fix all of them.
-- `warning`: objects, sequences, connections, threads or parent writes per frame; several per-frame loops; missing `PlayerRemoving`, `:Remove()`, unload or re-execute cleanup; stale camera; deprecated calls.
-- `info`: lookups, `IsA`, text writes, `GetPlayers` per frame; `Highlight` without a cap; no behind-camera check. Check each.
-- Mark a throttled function with `-- esp-lint: slow` on the line above it: it and what only it calls are not treated as per-frame.
-- Silence a line on purpose: `-- esp-lint-ignore ESP-HOT-06 <reason>`.
+- It finds the per-frame entry points (`RenderStepped`, `PreRender`, `Heartbeat`, `Stepped`, `BindToRenderStep`, signals passed to a wrapper) and the functions they call in the same file, then checks what runs there.
+- An `error` is a tree walk, a yield or a web call per frame. Fix all of them.
+- A `warning` covers objects, sequences, connections, threads or parent writes per frame, several per-frame loops, missing `PlayerRemoving`, `:Remove()`, unload or re-execute cleanup, a stale camera, and deprecated calls.
+- An `info` covers lookups, `IsA`, text writes and `GetPlayers` per frame, a `Highlight` without a cap, and a missing behind-camera check. Check each one.
+- Mark a throttled function with `-- esp-lint: slow` on the line above it. That function, and what only it calls, is not treated as per-frame.
+- Silence a line on purpose with `-- esp-lint-ignore ESP-HOT-06 <reason>`.
 
-A clean run does not mean the ESP is fast: it only means the patterns a regex can see are gone. Calls through tables of functions, other files or metatables are not traced.
+A clean run does not mean the ESP is fast. It only means the patterns a regex can see are gone. Calls through tables of functions, other files or metatables are not traced.
 
 ## Severity
 
@@ -66,7 +66,7 @@ Cost: two tables of every part, per player, per frame (~60 x 30 x 2 allocations 
 Fix: resolve parts on bind; rebind on the slow tick (roblox-esp-performance rule 5, roblox-esp-targets).
 ```
 
-One finding per cause; if the same cause is in five places, one finding lists the five lines.
+Write one finding per cause. If the same cause is in five places, one finding lists the five lines.
 
 ## What to Look For
 
@@ -91,6 +91,6 @@ One finding per cause; if the same cause is in five places, one finding lists th
 ## The Report
 
 1. Findings, most severe first.
-2. Checklist verdicts: each line of the roblox-esp-performance checklist as pass / fail / not checked.
+2. Checklist verdicts, with each line of the roblox-esp-performance checklist marked pass, fail or not checked.
 3. What was measured (roblox-esp-audit) and what was only read.
-4. Verdict: **ship**, **ship after the Drop, Hitch, Leak and Bug findings**, or **rebuild on the template** (roblox-esp-architecture) when the loop structure itself is wrong.
+4. The verdict: **ship**, **ship after the Drop, Hitch, Leak and Bug findings**, or **rebuild on the template** (roblox-esp-architecture) when the loop structure itself is wrong.
