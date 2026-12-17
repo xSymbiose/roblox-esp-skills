@@ -33,3 +33,4 @@ Part of [roblox-esp-chams](../SKILL.md). Check a new chams system against the wh
 29. **Do not show a target before its look is ready.** Hide it until the pattern is generated and the skin is built: a flash of plain colors at load looks broken.
 30. **Do not try to match the real mesh edge by growing the clone.** Far meshes render at a lower detail level whose edge no clone matches, and growing an open mesh such as hair along its normals moves it to one side. Hide the covered real parts while the chams show (`LocalTransparencyModifier`), except when a Highlight outline needs them.
 31. **Do not offset a MeshPart made from an EditableMesh by its bounds center.** Unlike an asset MeshPart, it keeps the mesh's own origin.
+32. **Do not project each triangle from its dominant axis alone.** The pattern jumps wherever the axis changes, in a zigzag across round heads. Unwrap each part from the front: sides wrap around a box, and fold mirrored on round parts.

@@ -628,14 +628,41 @@ local function skinFor(source, restCF, studs, topY, bottomY)
 		bands[i] = { Height = (i - 1) / (SKIN_BANDS - 1) }
 	end
 	local span = math.max(topY - bottomY, 0.1)
-	local uvs = { {}, {}, {} }
-	local function uvFor(vertex, axis)
-		local id = uvs[axis][vertex]
+	-- the part unwrapped around its center: the front (facing -Z, the character's front) keeps the
+	-- body's X and Y, so the pattern runs across the torso, arms and legs, and each side, the top
+	-- and the bottom continue from the front's edge, so they meet it with no jump. A box wraps
+	-- around its edges. A round part (heads, hats, hair) meets the front where its normals turn
+	-- 45 degrees, which only a mirrored fold matches; on a box that fold reads as an ink blot. The
+	-- one seam left is at the back, where the two sides meet
+	local cLow, cHigh = Vector3.one * math.huge, -Vector3.one * math.huge
+	for _, p in chars do
+		cLow, cHigh = cLow:Min(p), cHigh:Max(p)
+	end
+	local cc, half = (cLow + cHigh) * 0.5, (cHigh - cLow) * 0.5
+	local frontZ = cc.Z - half.Z
+	local fold = if source.Round then -1 else 1
+	local uvs = { {}, {}, {}, {}, {}, {} } -- front, right, back, left, top, bottom
+	local function uvFor(vertex, side)
+		local id = uvs[side][vertex]
 		if not id then
 			local p = chars[vertex]
-			local uv = if axis == 3 then Vector2_new(p.X, -p.Y) elseif axis == 1 then Vector2_new(p.Z, -p.Y) else Vector2_new(p.X, p.Z)
+			local depth = p.Z - frontZ -- distance behind the front plane
+			local uv
+			if side == 1 then
+				uv = Vector2_new(p.X, -p.Y)
+			elseif side == 2 then
+				uv = Vector2_new(cc.X + half.X + fold * depth, -p.Y)
+			elseif side == 3 then
+				uv = Vector2_new(if source.Round then p.X - half.Z * 2 else (cc.X + half.X) * 2 + half.Z * 2 - p.X, -p.Y)
+			elseif side == 4 then
+				uv = Vector2_new(cc.X - half.X - fold * depth, -p.Y)
+			elseif side == 5 then
+				uv = Vector2_new(p.X, -(cc.Y + half.Y) - fold * depth)
+			else
+				uv = Vector2_new(p.X, -(cc.Y - half.Y) + fold * depth)
+			end
 			id = mesh:AddUV(uv / studs)
-			uvs[axis][vertex] = id
+			uvs[side][vertex] = id
 		end
 		return id
 	end
@@ -653,9 +680,11 @@ local function skinFor(source, restCF, studs, topY, bottomY)
 		local pa = chars[a]
 		local n = (chars[b] - pa):Cross(chars[c] - pa)
 		local ax, ay, az = math.abs(n.X), math.abs(n.Y), math.abs(n.Z)
-		local axis = if az >= ax and az >= ay then 3 elseif ax >= ay then 1 else 2
+		local side = if ay > ax and ay > az then (if n.Y > 0 then 5 else 6)
+			elseif az >= ax then (if n.Z < 0 then 1 else 3)
+			else (if n.X > 0 then 2 else 4)
 		local id = mesh:AddTriangle(ids[a], ids[b], ids[c])
-		mesh:SetFaceUVs(id, { uvFor(a, axis), uvFor(b, axis), uvFor(c, axis) })
+		mesh:SetFaceUVs(id, { uvFor(a, side), uvFor(b, side), uvFor(c, side) })
 		mesh:SetFaceColors(id, { colorFor(a), colorFor(b), colorFor(c) })
 		local normals = face[4]
 		if normals then
@@ -851,8 +880,9 @@ local function buildClones(t, s)
 				local mesh = clone:FindFirstChildOfClass("SpecialMesh")
 				local rotate = nil
 				local source = nil -- what the skin rebuilds this clone from
+				local round = worn or part.Name == "Head" -- hats, hair and heads unwrap with a mirrored fold
 				if part:IsA("MeshPart") and part.MeshId ~= "" then
-					source = { Kind = "Mesh", Key = part.MeshId, Content = part.MeshContent, Size = part.Size }
+					source = { Kind = "Mesh", Key = part.MeshId, Content = part.MeshContent, Size = part.Size, Round = round }
 				elseif not mesh and part:IsA("Part") and part.Shape == Enum.PartType.Block then
 					source = { Kind = "Box", Size = part.Size }
 				end
@@ -865,7 +895,7 @@ local function buildClones(t, s)
 						clone.Anchored = true
 						clone.CanCollide = false
 						mesh = nil
-						source = { Kind = "Head", Size = clone.Size }
+						source = { Kind = "Head", Size = clone.Size, Round = true }
 					else
 						-- fallback while the template builds, or where meshes cannot be built:
 						-- an upright cylinder of the same size (flat top: not exact)
@@ -891,7 +921,7 @@ local function buildClones(t, s)
 						clone.Anchored = true
 						clone.CanCollide = false
 						mesh = nil
-						source = { Kind = "File", Key = fileId, Content = Content.fromUri(fileId), Scale = scale, Offset = offset }
+						source = { Kind = "File", Key = fileId, Content = Content.fromUri(fileId), Scale = scale, Offset = offset, Round = true }
 						-- the MeshPart is centered on its bounds: move it back to where the SpecialMesh draws
 						local shift = center * scale + offset
 						if shift.Magnitude > 1e-4 then
