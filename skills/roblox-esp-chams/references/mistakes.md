@@ -34,3 +34,5 @@ Part of [roblox-esp-chams](../SKILL.md). Check a new chams system against the wh
 30. **Do not try to match the real mesh edge by growing the clone.** Far meshes render at a lower detail level whose edge no clone matches, and growing an open mesh such as hair along its normals moves it to one side. Hide the covered real parts while the chams show (`LocalTransparencyModifier`), except when a Highlight outline needs them.
 31. **Do not offset a MeshPart made from an EditableMesh by its bounds center.** Unlike an asset MeshPart, it keeps the mesh's own origin.
 32. **Do not project each triangle from its dominant axis alone.** The pattern jumps wherever the axis changes, in a zigzag across round heads. Unwrap each part from the front: sides wrap around a box, and fold mirrored on round parts.
+33. **Sample noise at a scale only with the matching period.** `fbm(u * 0.5, v * 0.5)` with the default period ends the tile mid-period: a straight line at every tile edge, across the whole body.
+34. **Do not let the real body show through the chams.** At 90% opacity its face and part edges read as lines across the look. Hide it, or, with an outline, fill the Highlight solid.

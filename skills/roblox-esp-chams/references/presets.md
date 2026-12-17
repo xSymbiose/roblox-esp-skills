@@ -125,7 +125,7 @@ Generators.Rings = function(u, v)
 end
 ```
 
-Each term of a generator must repeat over the tile. Use `sin(k * u * 2π / PERIOD)` with an integer `k`, hashed noise (it wraps), and distances measured on the wrapped tile (`min(d, PERIOD - d)`). A term like `sqrt(u² + v²)` or `1 - v / PERIOD` leaves a seam where the tile repeats.
+Each term of a generator must repeat over the tile. Use `sin(k * u * 2π / PERIOD)` with an integer `k`, hashed noise (it wraps), and distances measured on the wrapped tile (`min(d, PERIOD - d)`). A term like `sqrt(u² + v²)` or `1 - v / PERIOD` leaves a seam where the tile repeats. Noise sampled at a scale `k` covers `k × PERIOD` cells, so pass that period: `fbm(u * 0.5, v * 0.5, 3, PERIOD * 0.5)`, or one per axis, `fbm(u * 1.5, v * 0.5, 4, PERIOD * 1.5, PERIOD * 0.5)`. With the default period the tile ends mid-period and the skin shows a straight line at every tile edge.
 
 A pattern is grayscale on purpose. The colors come from the preset, so any pattern works with any theme.
 

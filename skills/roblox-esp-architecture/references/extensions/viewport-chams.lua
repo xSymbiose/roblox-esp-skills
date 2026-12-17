@@ -77,7 +77,7 @@ local ViewportChams = {
 		-- they are a pixel or two. 0 = always render every part
 		PoseFullHeight = 80, -- px: targets this tall or more update their pose every frame; smaller ones
 		-- every 2nd frame (half this height: every 3rd). 0 = every target every frame
-		-- a thin line around the silhouette: a Highlight on the real character with no fill, drawn
+		-- a thin line around the silhouette: a Highlight on the real character, filled flat and drawn
 		-- under the viewport, so only its rim outside the body shows (about 1 px)
 		-- one connected skin: the pattern and the gradient run across the whole body as one surface,
 		-- instead of starting over on each part (see "One connected skin" below)
@@ -107,27 +107,32 @@ local PERIOD = 8 -- noise cells across the tile: integer, so the tile wraps with
 local patterns = {} -- name -> EditableImage, or false while generating
 local patternFailed = {} -- name -> true where the image could not be created
 
-local function hash(x, y)
-	x, y = x % PERIOD, y % PERIOD
+-- px, py: the noise period in cells on each axis. A generator that samples the noise at a scale k
+-- covers k * PERIOD cells across the tile, so it passes px = k * PERIOD: the tile then wraps exactly
+-- (sampled at 0.5 or 1.5 with the default period, the tile ended mid-period: a line at every edge)
+local function hash(x, y, px, py)
+	x, y = x % (px or PERIOD), y % (py or px or PERIOD)
 	local h = math.sin(x * 127.1 + y * 311.7) * 43758.5453
 	return h - math.floor(h)
 end
 
-local function noise(x, y)
+local function noise(x, y, px, py)
 	local ix, iy = math.floor(x), math.floor(y)
 	local fx, fy = x - ix, y - iy
 	fx, fy = fx * fx * (3 - 2 * fx), fy * fy * (3 - 2 * fy)
-	local a, b = hash(ix, iy), hash(ix + 1, iy)
-	local c, d = hash(ix, iy + 1), hash(ix + 1, iy + 1)
+	local a, b = hash(ix, iy, px, py), hash(ix + 1, iy, px, py)
+	local c, d = hash(ix, iy + 1, px, py), hash(ix + 1, iy + 1, px, py)
 	local top = a + (b - a) * fx
 	return top + (c + (d - c) * fx - top) * fy
 end
 
-local function fbm(x, y, octaves)
+local function fbm(x, y, octaves, px, py)
+	px = px or PERIOD
+	py = py or px
 	local sum, amplitude = 0, 0.5
 	for _ = 1, octaves do
-		sum += amplitude * noise(x, y)
-		x, y = x * 2 % (PERIOD * 64), y * 2 % (PERIOD * 64)
+		sum += amplitude * noise(x, y, px, py)
+		x, y = x * 2 % (px * 64), y * 2 % (py * 64)
 		amplitude *= 0.5
 	end
 	return sum
@@ -140,7 +145,7 @@ local Generators = {
 		return math.abs(math.sin(w * 9)) ^ 4
 	end,
 	Waves = function(u, v) -- flowing water lines
-		local w = fbm(u * 0.5, v * 0.5, 3)
+		local w = fbm(u * 0.5, v * 0.5, 3, PERIOD * 0.5)
 		return 0.5 + 0.5 * math.sin((v + w * 3) * math.pi * 2 / PERIOD * 6)
 	end,
 	Veins = function(u, v) -- lightning: thin bright ridges on dark
@@ -148,10 +153,10 @@ local Generators = {
 		return math.clamp(1 - math.abs(n - 0.5) * 18, 0, 1) ^ 2
 	end,
 	Clouds = function(u, v) -- soft nebula
-		return fbm(u + fbm(u * 1.5, v * 1.5, 3) * 1.6, v, 5)
+		return fbm(u + fbm(u * 1.5, v * 1.5, 3, PERIOD * 1.5) * 1.6, v, 5)
 	end,
 	Stars = function(u, v) -- a contrasted nebula and scattered stars of varied size
-		local cloud = fbm(u + fbm(u * 1.5, v * 1.5, 3) * 1.6, v, 4)
+		local cloud = fbm(u + fbm(u * 1.5, v * 1.5, 3, PERIOD * 1.5) * 1.6, v, 4)
 		local base = 0.18 + math.clamp((cloud - 0.25) * 1.7, 0, 1) ^ 1.1 * 0.72
 		-- stars on a 32 x 32 grid of the tile, with their own hash that wraps at 32 (the noise hash
 		-- wraps at 8 and would line the stars up in a regular lattice)
@@ -207,7 +212,7 @@ local Generators = {
 		return 0.5 + 0.5 * math.sin(value * math.pi * 1.5) -- bands from the sum: full contrast
 	end,
 	Flames = function(u, v) -- noise stretched vertically, bright at the bottom of each tile: fire tongues
-		local n = fbm(u * 1.5, v * 0.5, 4)
+		local n = fbm(u * 1.5, v * 0.5, 4, PERIOD * 1.5, PERIOD * 0.5)
 		local rise = 0.5 + 0.5 * math.cos(v / PERIOD * math.pi * 2) -- periodic: no seam where the tile wraps
 		return math.clamp(n * 1.6 * (0.35 + rise) - 0.25, 0, 1)
 	end,
@@ -680,8 +685,13 @@ local function skinFor(source, restCF, studs, topY, bottomY)
 		local pa = chars[a]
 		local n = (chars[b] - pa):Cross(chars[c] - pa)
 		local ax, ay, az = math.abs(n.X), math.abs(n.Y), math.abs(n.Z)
-		local side = if ay > ax and ay > az then (if n.Y > 0 then 5 else 6)
-			elseif az >= ax then (if n.Z < 0 then 1 else 3)
+		-- a side, top or bottom only when it nearly faces that way: a bevel along a mesh's edge
+		-- (R15 torsos and arms) follows the front it leans from, which it meets; as a bottom or a side
+		-- it showed a band or a line of mismatched pattern. Round parts keep the 45 degree turn their
+		-- mirrored fold is made for
+		local lean = if source.Round then 1 else 2
+		local side = if ay > lean * math.max(ax, az) then (if n.Y > 0 then 5 else 6)
+			elseif ax <= lean * az then (if n.Z < 0 then 1 else 3)
 			else (if n.X > 0 then 2 else 4)
 		local id = mesh:AddTriangle(ids[a], ids[b], ids[c])
 		mesh:SetFaceUVs(id, { uvFor(a, side), uvFor(b, side), uvFor(c, side) })
@@ -1284,7 +1294,9 @@ local function rank(kit, now)
 			local h = t.VPOutline
 			if not h then
 				h = Instance.new("Highlight") -- esp-lint-ignore ESP-CODE-05 one per ranked target, capped by MaxTargets
-				h.FillTransparency = 1
+				-- a solid fill under the viewport: the real body stays drawn for the outline, and its
+				-- face and part edges would show through the chams' opacity as lines across the look
+				h.FillTransparency = 0
 				h.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
 				h.Parent = kit.Folder
 				t.VPOutline = h
@@ -1292,6 +1304,7 @@ local function rank(kit, now)
 			end
 			h.OutlineColor = outline.Color
 			h.OutlineTransparency = outline.Transparency
+			h.FillColor = ls.Second
 		elseif t.VPOutline then
 			t.VPOutline:Destroy()
 			t.VPOutline = nil
