@@ -131,12 +131,14 @@ Elements beyond the core plug in with `ESP.Use(extension)`, without touching the
 | [box3d.lua](references/extensions/box3d.lua) | 3D box on the body extents, near-plane clipped, outlined | `Box3D` |
 | [box-adornment.lua](references/extensions/box-adornment.lua) | Engine 3D box (`BoxHandleAdornment`, optional `SelectionBox`) | `BoxAdornment` |
 | [glow.lua](references/extensions/glow.lua) | Box glow, as layered Drawing rings or a 9-slice GUI image | `Glow` |
+| [box-gradient.lua](references/extensions/box-gradient.lua) | The 2D box in GUI with one gradient across fill, inline and corners (Fade, Mirror, FadeOut, Solid), still, spinning or swaying | `BoxGradient` |
+| [items.lua](references/extensions/items.lua) | Items from a folder as targets (coins, dropped weapons, traps): label, color, filter and group per watch, added a few per frame | `Items` |
 | [split-chams.lua](references/extensions/split-chams.lua) | Visible parts in one color, hidden parts in another (Highlight per part) | `SplitChams` |
 | [viewport-chams.lua](references/extensions/viewport-chams.lua) | Designed chams in pure Luau with animated patterns, two-tone and flow, exact on any head | `ViewportChams` |
 | [box-image.lua](references/extensions/box-image.lua) | An image inside each box, either each player's avatar headshot or a file, URL or base64 image | `BoxImage` |
 | [chams-themes.lua](references/extensions/chams-themes.lua) | 53 presets for viewport chams, `Presets.With` for variants | (a patch table) |
 
-The core itself has `Box.Mode` (`"Rig"` head to feet, `"Bounds"` body extents), `Box.Style` (`"Full"`, `"Corner"`), and the stroke weights `Box.Thickness` and `Box.OutlineWidth` (roblox-esp-boxes).
+The core itself has `Box.Mode` (`"Rig"` head to feet, `"Bounds"` body extents), `Box.Style` (`"Full"`, `"Corner"`), and the stroke weights `Box.Thickness` and `Box.OutlineWidth` (roblox-esp-boxes). It also has `Tracer.OffScreen` (an off-screen target's tracer runs to the screen edge, toward it), `Chams.Animation` (`"Breathe"` or `"Pulse"` on the Highlight transparencies, in steps of 1/40 so most frames write nothing) and `ESP.Flash(key, color, seconds)`, which shows one target in a color for a moment (a kill, a callout, the player who just picked up the gun).
 
 ```lua
 local ESP = loadstring(game:HttpGet(templateUrl))()
@@ -163,7 +165,9 @@ When an extension's setting is off, its `Draw`, `OffScreen` and `Frame` hide wha
 
 `kit` gives `Settings`, `Targets`, `Set`, `Wrap`, `NewDrawing`, `NewGlobalDrawing`, `Project(position)`, `Camera()`, `Black`, `SetLine(line, outline, x1, y1, x2, y2, color, outlined, extend)`, `StrokeWidths()` (inline, outline, edge, side), `Folder` (the hidden folder for instances) and `LocalPlayer`.
 
-Extensions can read these record fields: `Root`, `Head`, `Humanoid`, `Character`, `Player`, `Model`, `Label`, `Active`, `Alive`, `Shown`, `OffScreen`, `Distance`, `Category` (`Enemy`, `Team`, `Friend`, `NPC`), `IsFriend`, `Color`, `Health`, `IsVisible`, `DistanceAlpha`, `FadeAlpha`, `AppliedAlpha`, `Dying`, `Leaving`, and `ExtCorners` (8 body-extent corners in the root's space). Set `t.FlatBoxHidden = true` from `Refresh` to hide the core's 2D box, as a 3D box does. Bars and texts then frame the bounds rect. The rules of roblox-esp-performance apply inside every hook, and `esp-lint.mjs` checks extension files like any other.
+Extensions can read these record fields: `Root`, `Head`, `Humanoid`, `Character`, `Player`, `Model`, `Label`, `Active`, `Alive`, `Shown`, `OffScreen`, `Distance`, `Category` (`Enemy`, `Team`, `Friend`, `NPC`), `IsFriend`, `Color`, `Health`, `IsVisible`, `DistanceAlpha`, `FadeAlpha`, `AppliedAlpha`, `Dying`, `Leaving`, and `ExtCorners` (8 body-extent corners in the root's space). Set `t.FlatBoxHidden = true` from `Refresh` to hide the core's 2D box, as a 3D box does. Bars and texts then frame the bounds rect. Set `t.BoxDrawnBy` to the extension's name to hide the flat box and its fill while keeping the same rect, as the gradient box does.
+
+Per-target overrides the core reads: `ColorOverride` (box and text color), `ChamsFill`, `ChamsOutline`, `NoChams`, `BoundsBox` (this target's box uses its extents, for an item), `NoHealthBar` and `Hidden` (inactive on the next slow tick). `kit.AddModel(instance, label)` and `kit.RemoveTarget(key)` let an extension add and remove targets. The rules of roblox-esp-performance apply inside every hook, and `esp-lint.mjs` checks extension files like any other.
 
 ## Connecting a UI
 
@@ -207,6 +211,15 @@ Env.ESP = { Settings = Settings, Adapter = Adapter, Configure = configure, AddMo
 local folder = workspace:WaitForChild("NPCs")
 for _, model in folder:GetChildren() do ESP.AddModel(model) end
 folder.ChildAdded:Connect(function(model) ESP.AddModel(model) end)  -- track this connection in your hub's cleanup
+```
+
+For items in a folder, [items.lua](references/extensions/items.lua) does this with a filter, a label and a color per watch, groups a UI can hide, a cap, and a few additions per frame. A `BasePart` is a valid target on its own: its box fits its size.
+
+```lua
+local Items = loadstring(game:HttpGet(itemsUrl))()
+ESP.Use(Items)
+local coins = Items.Watch(workspace.Coins, { Label = "Coin", Color = Color3.fromRGB(255, 215, 80), Group = "Loot" })
+Items.SetGroupVisible("Loot", false)
 ```
 
 Different target kinds (players, NPCs, items) can use different settings tables. Give the record a `Kind` and read `Settings[kind]` in the loop (roblox-esp-targets).

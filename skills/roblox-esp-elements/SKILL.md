@@ -177,7 +177,7 @@ What the docs say about handle adornments (`BoxHandleAdornment`, `SphereHandleAd
 ## Snaplines (Tracers)
 
 - One `Line` per target, with the origin computed once per frame (bottom, center or mouse).
-- Hide it for targets behind the camera, unless the segment is clipped to the near plane.
+- Never project a target behind the camera: its point is mirrored. With `Tracer.OffScreen` (on in the template) an off-screen or behind target's tracer instead runs to the screen edge, toward it: take the direction from the camera-space position, `(p.X, -p.Y)`, which is right in front and behind, and scale it until it meets the screen rectangle, 2 px inside. The tracer then says where the target is, like an arrow, with no extra drawing.
 - Off by default, since tracers are the most cluttering element. When on, keep them thin (1 px) and semi-transparent.
 
 ## OOF Arrows (Off-screen Arrows)

@@ -102,7 +102,8 @@ skills/
   roblox-esp-architecture/   the structure; references: esp-template.lua, adapters, extensions/
     references/extensions/   the add-ons for the template, plugged in with ESP.Use:
                              skeleton, flags, arrows, radar, box3d, box-adornment, glow,
-                             split-chams, viewport-chams, chams-themes (53 presets), box-image
+                             split-chams, viewport-chams, chams-themes (53 presets), box-image,
+                             box-gradient, items
   roblox-esp-math/           projection and geometry
   roblox-esp-pixel/          pixel-perfect rules; scripts: pixel-test.lua, capture.py, pixel-audit.py
   roblox-esp-boxes/          box types

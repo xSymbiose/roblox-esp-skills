@@ -217,6 +217,21 @@ Use these when the renderer is GUI, either because there is no Drawing or for ef
 
 The holder is a `ScreenGui` with `IgnoreGuiInset = true` (it then uses `DeviceSafeInsets`, which matches `WorldToViewportPoint`) and `ZIndexBehavior = Sibling`, parented to `gethui()`.
 
+## Gradient Box
+
+[box-gradient.lua](../roblox-esp-architecture/references/extensions/box-gradient.lua) draws the 2D box in GUI with one gradient across the whole box. Drawing has no gradients, so it replaces the core's flat box and fill (`t.BoxDrawnBy`) on the same rect; bars and text stay Drawing, on the same pixel grid.
+
+- **One gradient, not one per side.** A `UIGradient` on each edge restarts on each edge, so the color jumps at the corners. Each stroke piece (an edge, or a corner arm in the corner style) is instead a clipping Frame that shows a window onto one sheet centered on the box, and every sheet carries the same gradient: fill, inline and arms read as one surface.
+- **The sheet is a square** of side `w·|cos a| + h·|sin a|`. A gradient on a non-square frame is stretched with the frame, so its angle is wrong; on that square, it runs exactly from one side of the box to the other at any angle `a`.
+- **Styles:** `Fade` (color to `Second`, black by default), `Mirror` (color, `Second`, color), `FadeOut` (color to transparent), `Solid`. The sequences are rebuilt only when a color or the style changes.
+- **Animation:** `Spin` turns the gradient, `Sway` swings it back and forth. The angle is rounded to whole degrees, so a still box writes nothing while it does not move; an animated one rewrites its pieces every frame (about 27 writes per target in the corner style), so keep animation for few targets.
+- The black keyline is the stroke rect grown by the outline width on each side, like the core's Drawing outline, so the gradient box and the flat box have the same weight.
+
+```lua
+ESP.Use(loadstring(game:HttpGet(boxGradientUrl))())
+ESP.Configure({ BoxGradient = { Enabled = true, Style = "Fade", Animation = "Sway", Fill = { Enabled = true, Transparency = 0.75 } } })
+```
+
 ## Glow
 
 There are three kinds. Pick the one the user means.

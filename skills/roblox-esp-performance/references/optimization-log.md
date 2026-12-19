@@ -63,5 +63,11 @@ Common in public ESP scripts, each with the rule that replaces it:
 | No unload, or a duplicate check by name | Each execute stacks another ESP | One unload in `getgenv()`, called first by a re-execute |
 | Metatable proxies on each component in the hot path | A metamethod per access | Plain tables in the loop |
 | Rainbow modes | Motion with no meaning, a color per frame | No rainbow |
+| `RenderStepped:Connect(function() task.defer(render) end)` | The ESP draws after the frame it was computed for: one frame behind the camera, the box trails a turning view | Bind at `Camera.Value + 1` and draw in the callback |
+| The name, health and distance string built and written every frame | A string and a text relayout per target per frame | Text on the slow tick, compared before writing |
+| A part cache that expires every second (`FindFirstChild` again) | Every lookup, every second, for every target | Cache on bind and on `ChildAdded` / `ChildRemoved`, never on a timer |
+| A model's extents from `GetDescendants` on a 0.5 s timer | A full walk twice a second per item | Extents on bind; items with fixed size read their `Size` once |
+| One `pcall` per renderer per frame | A protected call per target per frame | One `pcall` around the whole step |
+| A Highlight per player and per item, never capped | Past 255 Highlights (disabled ones count), the newest steal the slots | Rank nearest first and cap below 255 |
 
 Hiding by re-parenting is an anti-pattern for drawings, highlights and GUI. Use `Visible`, `Enabled` or `Adornee` instead. The exception is clones in a ViewportFrame, where `Parent = nil` is what stops the render (case 2).

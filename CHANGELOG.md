@@ -30,6 +30,9 @@ First release.
 - Extensions for the template (`ESP.Use`): skeleton on joint points, flags, OOF arrows (ring or edge, triangle or chevron, distance scale, pulse, categories), radar (square or round, draggable, anchored, categories, names, custom markers), 3D box, engine box, glow (layered rings or 9-slice image)
 - Template: `Box.Mode` Rig or Bounds, stroke weights (`Box.Thickness`, `Box.OutlineWidth`) with gutters that follow, categories (`Adapter.GetCategory`, cached friends), rebind while a character loads, `Remove` hook, `Kit.SetLine`, `Kit.StrokeWidths`, `Kit.Folder`
 - `box-image.lua`: an image inside each box with Drawing Image, either each player's avatar headshot or a file, URL or base64 image, Fit or Fill, inside the stroke
+- `box-gradient.lua`: the 2D box in GUI with one gradient across fill, inline and corners (Fade, Mirror, FadeOut, Solid), still, spinning or swaying
+- `items.lua`: items from a folder as targets, with a label, color, filter and group per watch, added a few per frame
+- Template: off-screen tracers to the screen edge, breathing and pulsing Highlight chams, `ESP.Flash`, per-target colors and bounds boxes, a part as a target
 - Chams extensions: `split-chams.lua`, `viewport-chams.lua` (shared viewport, Luau-generated animated patterns, colored copies for MeshParts, fitted classic head mesh, LOD), `chams-themes.lua` (53 presets, 13 Luau-generated patterns)
 - Faster extensions: prebuilt lists per hook and a disabled path that costs nothing (ESP Lua from 0.50 to 0.23 ms per frame)
 - Faster designed chams: culled off screen, moved with one `WorldModel:BulkMoveTo`, fewer parts and pose updates on small targets (from 13.5 to about 0.8 ms for 9 targets on screen)

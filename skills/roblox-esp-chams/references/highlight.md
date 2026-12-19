@@ -81,6 +81,8 @@ There are two ways, by cost.
 
 Compute one sine per frame (`0.5 + 0.5 * math.sin(clock * speed)`), at 30 Hz at most. Write it to the **enabled** highlights only, through the compare cache, quantized to 0.05 steps so most frames write nothing.
 
+The template has it built in: `Chams.Animation = "Breathe"` (a slow sine) or `"Pulse"` (the sine to the 6th power: a short beat, long rests), `AnimationSpeed` in cycles per second and `AnimationDepth`, how far both transparencies rise at the low point. The wave is computed once per frame in steps of 1/40 and written only to the Highlights the ranking pass enabled, only when the step changes. Item chams (items.lua) take the item's color as fill and outline (`t.ChamsFill`, `t.ChamsOutline`), and `ESP.Flash` turns a target's chams to the flash color for its duration.
+
 ## Colors by State
 
 Decide the color on the slow tick, in one place.

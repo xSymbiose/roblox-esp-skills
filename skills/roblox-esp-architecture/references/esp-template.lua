@@ -107,6 +107,7 @@ local Settings = {
 		Origin = "Bottom", -- "Bottom", "Center" or "Mouse"
 		Color = Color3_fromRGB(235, 235, 235),
 		Thickness = 1,
+		OffScreen = true, -- off screen or behind you: the line runs to the screen edge, toward the target
 	},
 
 	Chams = {
@@ -116,6 +117,9 @@ local Settings = {
 		Outline = Color3_fromRGB(255, 255, 255),
 		OutlineTransparency = 0.2,
 		AlwaysOnTop = true,
+		Animation = "None", -- "Breathe": a slow sine on both transparencies. "Pulse": a short beat
+		AnimationSpeed = 1, -- cycles per second
+		AnimationDepth = 0.6, -- how far the fill and outline fade at the low point (0 to 1)
 		MaxCount = 31, -- design cap, nearest first; the engine's own limit is 255 Highlights, disabled ones included
 	},
 
@@ -151,6 +155,9 @@ end
 
 -- Called when a character is bound, never per frame. Returns root, head, humanoid.
 function Adapter.GetParts(character)
+	if character:IsA("BasePart") then -- an item: the part is its own root (ESP.AddModel(part))
+		return character, nil, nil
+	end
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	local root = character:FindFirstChild("HumanoidRootPart")
 		or (humanoid and humanoid.RootPart)
@@ -512,8 +519,8 @@ local function applyAlpha(t, alpha)
 		end
 	end
 	local chams = Settings.Chams
-	set(t.Highlight, "FillTransparency", 1 - (1 - chams.FillTransparency) * alpha)
-	set(t.Highlight, "OutlineTransparency", 1 - (1 - chams.OutlineTransparency) * alpha)
+	set(t.Highlight, "FillTransparency", chamsTransparency(chams.FillTransparency, alpha))
+	set(t.Highlight, "OutlineTransparency", chamsTransparency(chams.OutlineTransparency, alpha))
 end
 
 -- Stroke widths from the settings. Drawing centers a stroke on its edge, so only odd widths land on
@@ -561,7 +568,7 @@ local function draw(t, camPos, viewport, tracerOrigin)
 
 	local x, y, w, h, cx
 	local corners = t.ExtCorners
-	if corners and (Settings.Box.Mode == "Bounds" or t.FlatBoxHidden) then
+	if corners and (Settings.Box.Mode == "Bounds" or t.BoundsBox or t.FlatBoxHidden) then
 		-- 8 projections of the cached body extents: the box hugs the arms and turns with the body.
 		-- Also used under a 3D box (t.FlatBoxHidden), so bars and text frame the 3D box
 		local rootCF = root.CFrame
@@ -622,7 +629,7 @@ local function draw(t, camPos, viewport, tracerOrigin)
 	local position, size = Vector2_new(x, y), Vector2_new(w, h)
 
 	-- full box (an extension that draws its own box, like box3d, sets t.FlatBoxHidden)
-	local flat = box.Enabled and not t.FlatBoxHidden
+	local flat = box.Enabled and not t.FlatBoxHidden and not t.BoxDrawnBy
 	local full = flat and box.Style ~= "Corner"
 	if full then
 		set(v.Box, "Position", position)
@@ -679,7 +686,8 @@ local function draw(t, camPos, viewport, tracerOrigin)
 	-- 1 px of gutter from it, and moves out when the strokes get thicker
 	local bar = Settings.HealthBar
 	local edge = strokeEdge
-	if bar.Enabled then
+	local barOn = bar.Enabled and not t.NoHealthBar
+	if barOn then
 		local barW = bar.Width
 		local backX, backY, backH = x - edge - 1 - (barW + 2), y - edge, h + edge * 2
 		local fillMax = backH - 2
@@ -690,8 +698,8 @@ local function draw(t, camPos, viewport, tracerOrigin)
 		set(v.Health, "Size", Vector2_new(barW, fillH))
 		set(v.Health, "Color", t.HealthColor)
 	end
-	set(v.HealthOutline, "Visible", bar.Enabled)
-	set(v.Health, "Visible", bar.Enabled)
+	set(v.HealthOutline, "Visible", barOn)
+	set(v.Health, "Visible", barOn)
 
 	-- texts: content comes from the slow tick, only the position moves here
 	local textSize = Settings.Text.Size
@@ -724,6 +732,7 @@ local function draw(t, camPos, viewport, tracerOrigin)
 		set(v.Tracer, "Color", color)
 	end
 	set(v.Tracer, "Visible", tracerOn)
+	t.EdgeTracer = false
 
 	if hookLists.Draw then
 		frame.X, frame.Y, frame.W, frame.H, frame.CX = x, y, w, h, cx
@@ -816,7 +825,7 @@ local function refresh(t, origin)
 	t.Distance = (root.Position - origin).Magnitude
 	t.Category = Adapter.GetCategory(t)
 
-	t.Active = Settings.Enabled and (alive or Settings.ShowDead) and Adapter.IsEnemy(t)
+	t.Active = Settings.Enabled and not t.Hidden and (alive or Settings.ShowDead) and Adapter.IsEnemy(t)
 	if not t.Active then
 		return
 	end
@@ -843,7 +852,11 @@ local function refresh(t, origin)
 	t.DistanceAlpha = distanceAlpha
 
 	local check = Settings.VisibleCheck
-	if check.Enabled then
+	if t.FlashUntil and os_clock() < t.FlashUntil then
+		t.Color = t.FlashColor
+	elseif t.ColorOverride then -- items and groups (items.lua), or any per-target color
+		t.Color = t.ColorOverride
+	elseif check.Enabled then
 		t.Color = if t.IsVisible then check.Visible else check.Hidden
 	elseif Settings.UseTeamColor and t.Player and t.Player.Team then
 		t.Color = t.Player.TeamColor.Color
@@ -934,11 +947,27 @@ local function byDistance(a, b)
 	return a.Distance < b.Distance
 end
 
+-- the chams animation: 1 at rest, down to 1 - AnimationDepth at the low point of the wave.
+-- Computed once per frame, in steps of 1/40 so most frames write nothing
+local chamsWave = 1
+local function chamsTransparency(base, alpha)
+	return 1 - (1 - base) * alpha * chamsWave
+end
+
+local function chamsColors(t, chams)
+	if t.FlashUntil and os_clock() < t.FlashUntil then
+		return t.FlashColor, t.FlashColor
+	end
+	return t.ChamsFill or chams.Fill, t.ChamsOutline or chams.Outline
+end
+
+local chamsOn = {} -- the ranked targets whose Highlight is enabled, for the per-frame animation
+
 local function chamsPass()
 	local chams = Settings.Chams
 	table_clear(ranked)
 	for _, t in targets do
-		if chams.Enabled and t.Active and t.Root and t.Distance <= Settings.MaxDistance then
+		if chams.Enabled and not t.NoChams and t.Active and t.Root and t.Distance <= Settings.MaxDistance then
 			ranked[#ranked + 1] = t
 		else
 			set(t.Highlight, "Enabled", false)
@@ -949,15 +978,18 @@ local function chamsPass()
 
 	local depth = if chams.AlwaysOnTop then Enum.HighlightDepthMode.AlwaysOnTop else Enum.HighlightDepthMode.Occluded
 	local cap = math_min(chams.MaxCount, HIGHLIGHT_LIMIT)
+	table_clear(chamsOn)
 	for i, t in ranked do
 		local highlight = t.Highlight
 		local on = i <= cap
 		if on then
-			set(highlight, "FillColor", chams.Fill)
-			set(highlight, "FillTransparency", 1 - (1 - chams.FillTransparency) * t.AppliedAlpha)
-			set(highlight, "OutlineColor", chams.Outline)
-			set(highlight, "OutlineTransparency", 1 - (1 - chams.OutlineTransparency) * t.AppliedAlpha)
+			local fill, outline = chamsColors(t, chams)
+			set(highlight, "FillColor", fill)
+			set(highlight, "FillTransparency", chamsTransparency(chams.FillTransparency, t.AppliedAlpha))
+			set(highlight, "OutlineColor", outline)
+			set(highlight, "OutlineTransparency", chamsTransparency(chams.OutlineTransparency, t.AppliedAlpha))
 			set(highlight, "DepthMode", depth)
+			chamsOn[#chamsOn + 1] = t
 		end
 		-- One Highlight per adornee: the newest wins even while disabled. A disabled
 		-- Highlight that keeps its Adornee hides the game's own highlight (or another script's):
@@ -992,6 +1024,26 @@ end
 -- The loop
 --------------------------------------------------------------------------------
 
+-- an off-screen target's tracer: from the origin to where the screen edge meets the direction of
+-- the target (camera space X and Y, so it also points the right way when the target is behind)
+local function edgeTracer(t, camera, viewport, origin)
+	local p = camera.CFrame:PointToObjectSpace(t.Root.Position)
+	local dx, dy = p.X, -p.Y
+	local len = math.sqrt(dx * dx + dy * dy)
+	if len < 1e-3 then
+		dx, dy, len = 0, 1, 1
+	end
+	dx, dy = dx / len, dy / len
+	local hw, hh = viewport.X * 0.5 - 2, viewport.Y * 0.5 - 2 -- 2 px inside the edge
+	local k = math_min(if dx ~= 0 then hw / math_abs(dx) else math.huge, if dy ~= 0 then hh / math_abs(dy) else math.huge)
+	local tracer = t.Visuals.Tracer
+	set(tracer, "From", origin)
+	set(tracer, "To", Vector2_new(math_floor(viewport.X * 0.5 + dx * k + 0.5), math_floor(viewport.Y * 0.5 + dy * k + 0.5)))
+	set(tracer, "Color", t.Color)
+	set(tracer, "Visible", true)
+	t.EdgeTracer = true
+end
+
 local slowClock = math.huge -- run the slow tick on the first frame
 local function step(dt)
 	local camera = Camera
@@ -1016,6 +1068,24 @@ local function step(dt)
 		else Vector2_new(viewport.X * 0.5, viewport.Y)
 
 	local now = os_clock()
+	local chams = Settings.Chams
+	local animation = chams.Animation
+	local wave = 1
+	if chams.Enabled and animation ~= "None" then
+		local s = 0.5 + 0.5 * math.sin(now * chams.AnimationSpeed * math.pi * 2)
+		if animation == "Pulse" then
+			s = s ^ 6 -- a short beat, long rests
+		end
+		wave = math_floor((1 - chams.AnimationDepth * s) * 40 + 0.5) / 40
+	end
+	if wave ~= chamsWave then -- one write per enabled Highlight, only when the step changes
+		chamsWave = wave
+		for _, t in chamsOn do
+			set(t.Highlight, "FillTransparency", chamsTransparency(chams.FillTransparency, t.AppliedAlpha))
+			set(t.Highlight, "OutlineTransparency", chamsTransparency(chams.OutlineTransparency, t.AppliedAlpha))
+		end
+	end
+	local tracerEdge = Settings.Tracer.Enabled and Settings.Tracer.OffScreen
 	local duration = math_max(Settings.Fade.Duration, 1e-3)
 	local offScreenHooks = hookLists.OffScreen
 	for i = #targets, 1, -1 do -- backwards: a finished leave fade removes its target
@@ -1037,6 +1107,12 @@ local function step(dt)
 		else
 			t.OffScreen = false
 			hide(t)
+		end
+		if tracerEdge and t.OffScreen and t.Active then
+			edgeTracer(t, camera, viewport, tracerOrigin)
+		elseif t.EdgeTracer then
+			t.EdgeTracer = false
+			set(t.Visuals.Tracer, "Visible", false)
 		end
 		if offScreenHooks then
 			local on = t.Active and not t.Shown and t.OffScreen == true
@@ -1116,6 +1192,13 @@ end
 
 Kit.Settings = Settings
 Kit.Targets = targets
+Kit.AddModel = addModel -- (model or part, label): a target that is not a player (items.lua)
+Kit.RemoveTarget = function(key)
+	local t = byKey[key]
+	if t then
+		removeTarget(t)
+	end
+end
 Kit.Frame = frame
 Kit.Set = set
 Kit.Wrap = wrap
@@ -1180,6 +1263,17 @@ Env.ESP = {
 		if t then
 			removeTarget(t)
 		end
+	end,
+	-- shows one target in a color for a few seconds (box, text and chams), then back to its own
+	Flash = function(key, color, seconds)
+		local t = byKey[key]
+		if not t then
+			return false
+		end
+		t.FlashColor = color or Color3_fromRGB(255, 80, 80)
+		t.FlashUntil = os_clock() + (seconds or 1.5)
+		t.Color = t.FlashColor
+		return true
 	end,
 	Unload = unload,
 }
