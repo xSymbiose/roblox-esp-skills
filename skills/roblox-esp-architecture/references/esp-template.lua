@@ -508,6 +508,13 @@ local function hide(t)
 	end
 end
 
+-- the chams animation: 1 at rest, down to 1 - AnimationDepth at the low point of the wave.
+-- Computed once per frame, in steps of 1/40 so most frames write nothing
+local chamsWave = 1
+local function chamsTransparency(base, alpha)
+	return 1 - (1 - base) * alpha * chamsWave
+end
+
 -- Writes one opacity to every drawing of a target (and its chams). Called only when the
 -- opacity changed, so a target that is not fading costs one comparison per frame.
 local function applyAlpha(t, alpha)
@@ -945,13 +952,6 @@ end
 local ranked = {}
 local function byDistance(a, b)
 	return a.Distance < b.Distance
-end
-
--- the chams animation: 1 at rest, down to 1 - AnimationDepth at the low point of the wave.
--- Computed once per frame, in steps of 1/40 so most frames write nothing
-local chamsWave = 1
-local function chamsTransparency(base, alpha)
-	return 1 - (1 - base) * alpha * chamsWave
 end
 
 local function chamsColors(t, chams)
